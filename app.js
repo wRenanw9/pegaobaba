@@ -60,7 +60,7 @@ function getCorHex(corBase) {
 }
 
 window.timesSorteadosObjs = []; window.reservasSorteados = []; window.partidaSalva = true; window.jogosDaRodada = []; window.filaEquipes = []; window.custosDaRodada = []; window.despesasMensaisGlobais = []; window.isModoPublico = false; window.dataPartidaAtual = null; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.golsTempA = []; window.golsTempB = []; window.coringasAtivos = {}; window.modoCompeticaoAtual = 'rei'; window.faseTorneioTexto = ''; window.suprimirProximoEventoRealtime = false;
-window.coringasUltimaPartida = []; window.coringasContagem = {};
+window.coringasUltimaPartida = []; window.coringasContagem = {}; window.coringasRecusaram = [];
 window.cronometroRodando = false; window.cronometroInicioTimestamp = null; window.cronometroAcumuladoMs = 0; window.cronometroIntervalId = null;
 const RODADA_EXPIRA_MS = 6 * 24 * 60 * 60 * 1000; // 6 dias: tempo até uma rodada/partida ser considerada expirada
 function getTamanhoIdealTime() { return currentProfile && currentProfile.jogadores_por_time ? parseInt(currentProfile.jogadores_por_time) : 7; }
@@ -185,7 +185,7 @@ function mostrarAvisoSincronizacao(pendente) {
 
 function salvarEstadoCompleto() {
     if(window.isModoPublico) return;
-    try { localStorage.setItem('baba_full_state', JSON.stringify({ timesSorteadosObjs: window.timesSorteadosObjs, reservasSorteados: window.reservasSorteados, jogosDaRodada: window.jogosDaRodada, filaEquipes: window.filaEquipes, partidaSalva: window.partidaSalva, custosDaRodada: window.custosDaRodada, despesasMensaisGlobais: window.despesasMensaisGlobais, dataPartidaAtual: window.dataPartidaAtual, partidaAtualId: window.partidaAtualId, codigoAcessoAtual: window.codigoAcessoAtual, valorMensalistaAtual: document.getElementById('valor-mensalista').value, valorConvidadoAtual: document.getElementById('valor-convidado').value, golsTempA: window.golsTempA, golsTempB: window.golsTempB, coringasAtivos: window.coringasAtivos, coringasUltimaPartida: window.coringasUltimaPartida, coringasContagem: window.coringasContagem })); } catch(e) {}
+    try { localStorage.setItem('baba_full_state', JSON.stringify({ timesSorteadosObjs: window.timesSorteadosObjs, reservasSorteados: window.reservasSorteados, jogosDaRodada: window.jogosDaRodada, filaEquipes: window.filaEquipes, partidaSalva: window.partidaSalva, custosDaRodada: window.custosDaRodada, despesasMensaisGlobais: window.despesasMensaisGlobais, dataPartidaAtual: window.dataPartidaAtual, partidaAtualId: window.partidaAtualId, codigoAcessoAtual: window.codigoAcessoAtual, valorMensalistaAtual: document.getElementById('valor-mensalista').value, valorConvidadoAtual: document.getElementById('valor-convidado').value, golsTempA: window.golsTempA, golsTempB: window.golsTempB, coringasAtivos: window.coringasAtivos, coringasUltimaPartida: window.coringasUltimaPartida, coringasContagem: window.coringasContagem, coringasRecusaram: window.coringasRecusaram || [] })); } catch(e) {}
 }
 
 function carregarEstadoCompleto() {
@@ -193,7 +193,7 @@ function carregarEstadoCompleto() {
     if(saved) {
         try {
             const state = JSON.parse(saved);
-            window.timesSorteadosObjs = state.timesSorteadosObjs || []; window.reservasSorteados = state.reservasSorteados || []; window.jogosDaRodada = state.jogosDaRodada || []; window.filaEquipes = state.filaEquipes || []; window.partidaSalva = state.partidaSalva !== undefined ? state.partidaSalva : true; window.custosDaRodada = state.custosDaRodada || []; window.despesasMensaisGlobais = state.despesasMensaisGlobais || []; window.dataPartidaAtual = state.dataPartidaAtual || null; window.partidaAtualId = state.partidaAtualId || null; window.codigoAcessoAtual = state.codigoAcessoAtual || null; window.golsTempA = state.golsTempA || []; window.golsTempB = state.golsTempB || []; window.coringasAtivos = state.coringasAtivos || {}; window.coringasUltimaPartida = state.coringasUltimaPartida || []; window.coringasContagem = state.coringasContagem || {};
+            window.timesSorteadosObjs = state.timesSorteadosObjs || []; window.reservasSorteados = state.reservasSorteados || []; window.jogosDaRodada = state.jogosDaRodada || []; window.filaEquipes = state.filaEquipes || []; window.partidaSalva = state.partidaSalva !== undefined ? state.partidaSalva : true; window.custosDaRodada = state.custosDaRodada || []; window.despesasMensaisGlobais = state.despesasMensaisGlobais || []; window.dataPartidaAtual = state.dataPartidaAtual || null; window.partidaAtualId = state.partidaAtualId || null; window.codigoAcessoAtual = state.codigoAcessoAtual || null; window.golsTempA = state.golsTempA || []; window.golsTempB = state.golsTempB || []; window.coringasAtivos = state.coringasAtivos || {}; window.coringasUltimaPartida = state.coringasUltimaPartida || []; window.coringasContagem = state.coringasContagem || {}; window.coringasRecusaram = state.coringasRecusaram || [];
             
             window.modoCompeticaoAtual = 'rei';
             if (window.jogosDaRodada.length > 0 && window.jogosDaRodada[0].tipo === 'modo' && window.jogosDaRodada[0].modo === 'torneio') {
@@ -229,7 +229,7 @@ function carregarEstadoCompleto() {
     }
 }
 
-function limparEstadoRodada() { window.timesSorteadosObjs = []; window.reservasSorteados = []; window.jogosDaRodada = []; window.filaEquipes = []; window.custosDaRodada = []; window.golsTempA = []; window.golsTempB = []; window.coringasAtivos = {}; window.coringasUltimaPartida = []; window.coringasContagem = {}; window.dataPartidaAtual = null; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.partidaSalva = true; window.modoCompeticaoAtual = 'rei'; window.faseTorneioTexto = ''; localStorage.removeItem('baba_full_state'); }
+function limparEstadoRodada() { window.timesSorteadosObjs = []; window.reservasSorteados = []; window.jogosDaRodada = []; window.filaEquipes = []; window.custosDaRodada = []; window.golsTempA = []; window.golsTempB = []; window.coringasAtivos = {}; window.coringasUltimaPartida = []; window.coringasContagem = {}; window.coringasRecusaram = []; window.dataPartidaAtual = null; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.partidaSalva = true; window.modoCompeticaoAtual = 'rei'; window.faseTorneioTexto = ''; localStorage.removeItem('baba_full_state'); }
 // Limpeza semanal da lista de chegada. Não roda com baba em andamento (alguém marcou "Chegou" nas últimas 12 horas),
 // para não apagar a ordem de chegada se a página recarregar no meio do jogo.
 function checarReset24h() {
@@ -826,7 +826,7 @@ async function sortearTimes(presentesBrutos, isAppend) {
                 modoComp = 'rei';
             }
             window.modoCompeticaoAtual = modoComp;
-            window.timesSorteadosObjs = []; window.reservasSorteados = []; window.partidaSalva = false; window.partidaSalvaManual = false; window.jogosDaRodada = []; window.filaEquipes = []; window.golsTempA = []; window.golsTempB = []; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.coringasAtivos = {}; window.sincronizacaoPendente = false; let avisoSinc = document.getElementById("aviso-sincronizacao"); if (avisoSinc) avisoSinc.style.display = "none"; window.coringasUltimaPartida = []; window.coringasContagem = {};
+            window.timesSorteadosObjs = []; window.reservasSorteados = []; window.partidaSalva = false; window.partidaSalvaManual = false; window.jogosDaRodada = []; window.filaEquipes = []; window.golsTempA = []; window.golsTempB = []; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.coringasAtivos = {}; window.sincronizacaoPendente = false; let avisoSinc = document.getElementById("aviso-sincronizacao"); if (avisoSinc) avisoSinc.style.display = "none"; window.coringasUltimaPartida = []; window.coringasContagem = {}; window.coringasRecusaram = [];
             if (modoComp === 'torneio') { let terceiroCb = document.getElementById('terceiro-lugar'); window.jogosDaRodada.push({ tipo: 'modo', modo: 'torneio', terceiroLugar: terceiroCb ? terceiroCb.checked : true }); }
         }
 
@@ -1082,7 +1082,7 @@ function renderizarEscalacaoPublicaSumula() {
         if(!window.isModoPublico && !window.partidaSalva) { let btnCoringaHtml = `<button onclick="sortearCoringasFila(${t.id})" class="btn-coringa-fila" style="background:var(--primary); color:white; border:none; padding:6px 10px; border-radius:4px; font-size:11px; cursor:pointer; font-weight:bold; flex-shrink:0; white-space:nowrap;">🎭 Coringa</button>`; if(qtdAtual < tamanhoIdeal) { html += btnCoringaHtml; } }
         html += `</div><ul>`;
         t.jogadores.forEach(j => { if(coringasEmprestadosIds.includes(j.id)) return; let posAbbr = posMap[j.posicao] || j.posicao; html += `<li><strong>${escapeHTML(j.nome)}</strong> ${j.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; }); 
-        coringasTime.forEach(c => { let posAbbr = posMap[c.jogador.posicao] || c.jogador.posicao; html += `<li style="color: var(--primary); background: var(--tint-primary); margin-left: -5px; padding-left: 5px; border-radius: 4px;"><strong>🎭 ${escapeHTML(c.jogador.nome)}</strong> <span style="font-size:10px;">(do ${escapeHTML(c.timeOriginalNome)})</span> ${c.jogador.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; });
+        coringasTime.forEach(c => { let posAbbr = posMap[c.jogador.posicao] || c.jogador.posicao; let btnRecusou = (!window.isModoPublico && !window.partidaSalva) ? `<button onclick="recusarCoringa(${t.id}, '${escapeJS(String(c.jogador.id))}')" style="float:right; width:auto; margin:0 4px 0 0; padding:2px 8px; font-size:10px; background:var(--white); color:var(--danger); border:1px solid var(--danger); border-radius:4px;">✖ Recusou</button>` : ''; html += `<li style="color: var(--primary); background: var(--tint-primary); margin-left: -5px; padding-left: 5px; border-radius: 4px;">${btnRecusou}<strong>🎭 ${escapeHTML(c.jogador.nome)}</strong> <span style="font-size:10px;">(do ${escapeHTML(c.timeOriginalNome)})</span> ${c.jogador.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; });
         htmlEscalacao += html + `</ul></div>`;
     });
     
@@ -1091,6 +1091,20 @@ function renderizarEscalacaoPublicaSumula() {
 }
 
 function atualizarCoringasUI() { renderizarEscalacaoPublicaSumula(); }
+
+// Coringa que não quer jogar: sai do time (continua no time dele, sem ir para o DM) e já sorteia outro no lugar.
+// Ele não é sorteado de novo até a próxima partida terminar.
+async function recusarCoringa(idTime, idJogador) {
+    let lista = (window.coringasAtivos && window.coringasAtivos[idTime]) || []; let c = lista.find(x => String(x.jogador.id) === String(idJogador)); if (!c) return;
+    window.coringasAtivos[idTime] = lista.filter(x => x !== c);
+    window.timesSorteadosObjs.forEach(t => { t.coringas = window.coringasAtivos[t.id] || []; });
+    if (!window.coringasRecusaram) window.coringasRecusaram = []; window.coringasRecusaram.push(c.jogador.id);
+    renderizarEscalacaoPublicaSumula(); salvarEstadoCompleto();
+    await sortearCoringasFila(idTime);
+    // Se não houve substituto (banco vazio), a saída do coringa ainda precisa chegar ao servidor.
+    await gravarPartida({ times_json: timesParaBanco() });
+    renderizarEscalacaoPublicaSumula(); atualizarFilaUI();
+}
 
 function atualizarSelectsEquipes() {
     let selA = document.getElementById('sumula_equipe_a'); let selB = document.getElementById('sumula_equipe_b'); if(!selA || !selB) return; let options = ''; window.timesSorteadosObjs.forEach((t) => { options += `<option value="${t.id}">${escapeHTML(t.nome)}</option>`; }); selA.innerHTML = options; selB.innerHTML = options;
@@ -1213,6 +1227,7 @@ async function adicionarJogoNaSumula() {
         // Guarda quem jogou de coringa nesta partida, para o próximo sorteio evitar repetir os mesmos jogadores.
         window.coringasUltimaPartida = [...((window.coringasAtivos && window.coringasAtivos[idA]) || []), ...((window.coringasAtivos && window.coringasAtivos[idB]) || [])].map(c => c.jogador.id);
         if (!window.coringasContagem) window.coringasContagem = {}; window.coringasUltimaPartida.forEach(id => { window.coringasContagem[id] = (window.coringasContagem[id] || 0) + 1; });
+        window.coringasRecusaram = []; // terminada a partida, quem recusou volta a poder ser sorteado
         
         let artilheiros = {};
         window.jogosDaRodada.forEach(jogo => {
@@ -1401,13 +1416,15 @@ async function sortearCoringasFila(idTimeIncompleto) {
     if(faltam <= 0) return await customAlert("Time Completo", "Esta equipe já está com a quantidade ideal de jogadores.", "OK", "var(--primary)");
 
     let todosCoringasEmUso = []; for(let key in window.coringasAtivos) { window.coringasAtivos[key].forEach(c => todosCoringasEmUso.push(c.jogador.id)); }
+    // Quem recusou ser coringa fica de fora até a próxima partida terminar.
+    let recusaram = window.coringasRecusaram || []; todosCoringasEmUso.push(...recusaram);
 
     let elegiveisReservas = []; window.reservasSorteados.forEach(j => { if(!j.isDM && !todosCoringasEmUso.includes(j.id)) { elegiveisReservas.push({ jogador: j, timeOriginalId: -1, timeOriginalNome: "Reserva" }); } });
 
     let elegiveisOutros = []; let emQuadraIds = window.filaEquipes.slice(0, 2);
     window.timesSorteadosObjs.forEach(t => { if(!emQuadraIds.includes(t.id) && t.id !== idTimeIncompleto) { t.jogadores.forEach(j => { if (!todosCoringasEmUso.includes(j.id)) { elegiveisOutros.push({ jogador: j, timeOriginalId: t.id, timeOriginalNome: t.nome }); } }); } });
 
-    if((elegiveisReservas.length + elegiveisOutros.length) < faltam) { return await customAlert("Banco Vazio", "Não há jogadores suficientes descansando para completar o time agora.<br><br>Aguarde o jogo atual acabar.", "Entendi", "var(--warning)"); }
+    if((elegiveisReservas.length + elegiveisOutros.length) < faltam) { let obsRecusa = recusaram.length > 0 ? `<br><br>(${recusaram.length} jogador${recusaram.length > 1 ? 'es recusaram' : ' recusou'} ser coringa e só volta${recusaram.length > 1 ? 'm' : ''} ao sorteio depois da próxima partida.)` : ''; return await customAlert("Banco Vazio", `Não há jogadores suficientes descansando para completar o time agora.<br><br>Aguarde o jogo atual acabar.${obsRecusa}`, "Entendi", "var(--warning)"); }
 
     let somaNotasTimesCompletos = 0; let qtdTimesCompletos = 0;
     window.timesSorteadosObjs.forEach(t => { if(t.id !== idTimeIncompleto && t.jogadores.length === tamanhoIdeal) { somaNotasTimesCompletos += t.jogadores.reduce((acc, j) => acc + (Number(j.nivel)||3), 0); qtdTimesCompletos++; } });
