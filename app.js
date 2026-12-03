@@ -1426,30 +1426,30 @@ async function sortearCoringasFila(idTimeIncompleto) {
 
     if((elegiveisReservas.length + elegiveisOutros.length) < faltam) { let obsRecusa = recusaram.length > 0 ? `<br><br>(${recusaram.length} jogador${recusaram.length > 1 ? 'es recusaram' : ' recusou'} ser coringa e só volta${recusaram.length > 1 ? 'm' : ''} ao sorteio depois da próxima partida.)` : ''; return await customAlert("Banco Vazio", `Não há jogadores suficientes descansando para completar o time agora.<br><br>Aguarde o jogo atual acabar.${obsRecusa}`, "Entendi", "var(--warning)"); }
 
-    let somaNotasTimesCompletos = 0; let qtdTimesCompletos = 0;
-    window.timesSorteadosObjs.forEach(t => { if(t.id !== idTimeIncompleto && t.jogadores.length === tamanhoIdeal) { somaNotasTimesCompletos += t.jogadores.reduce((acc, j) => acc + (Number(j.nivel)||3), 0); qtdTimesCompletos++; } });
-    let notaMediaBaba = qtdTimesCompletos > 0 ? (somaNotasTimesCompletos / qtdTimesCompletos) : (tamanhoIdeal * 3);
-    let notaIncAtual = timeInc.jogadores.reduce((acc, j) => acc + (Number(j.nivel)||3), 0) + coringasAtuaisInc.reduce((acc, c) => acc + (Number(c.jogador.nivel)||3), 0);
-    let alvo = notaMediaBaba - notaIncAtual;
+    // Posição que falta: compara o time incompleto (com os coringas que já tem) com a formação média dos outros times
+    // (os completos; se não houver, todos). A nota não entra na escolha.
+    const posicaoDe = (j) => ['Goleiro', 'Zagueiro', 'Lateral', 'Meia', 'Atacante'].includes(j.posicao) ? j.posicao : 'Linha';
+    let referencia = window.timesSorteadosObjs.filter(t => t.id !== idTimeIncompleto && t.jogadores.length === tamanhoIdeal); if (referencia.length === 0) referencia = window.timesSorteadosObjs.filter(t => t.id !== idTimeIncompleto);
+    let formacaoIdeal = {}; referencia.forEach(t => t.jogadores.forEach(j => { let p = posicaoDe(j); formacaoIdeal[p] = (formacaoIdeal[p] || 0) + 1 / referencia.length; }));
+    let formacaoAtual = {}; [...timeInc.jogadores, ...coringasAtuaisInc.map(c => c.jogador)].forEach(j => { let p = posicaoDe(j); formacaoAtual[p] = (formacaoAtual[p] || 0) + 1; });
 
-    let escolhidos = []; let somaEscolhidos = 0; let faltamRestante = faltam;
+    let escolhidos = []; let faltamRestante = faltam;
 
-    // Rodízio: reservas e jogadores de times descansando competem no mesmo grupo.
-    // 1) Quem foi coringa na partida anterior só entra se não houver mais ninguém.
-    // 2) Entre os que têm a nota até 1 ponto de distância do ideal, joga quem foi coringa MENOS vezes neste baba.
-    // 3) Persistindo o empate, vence a nota mais próxima do ideal, e depois sorteio.
-    const TOLERANCIA_NOTA = 1;
+    // Para cada vaga: 1) a posição que mais falta no time; sem ninguém dessa posição descansando, qualquer jogador de linha
+    // (goleiro só entra quando o que falta é goleiro). 2) Rodízio: quem foi coringa na partida anterior só entra se não
+    // houver mais ninguém; entre os demais, joga quem foi coringa MENOS vezes neste baba. 3) Persistindo o empate, sorteio.
     let recentes = new Set(window.coringasUltimaPartida || []); let contagem = window.coringasContagem || {};
     let candidatosTodos = [...elegiveisReservas, ...elegiveisOutros];
     while (faltamRestante > 0 && candidatosTodos.length > 0) {
-        let mediaFaltante = (alvo - somaEscolhidos) / faltamRestante;
-        let diffDe = (c) => Math.abs((Number(c.jogador.nivel) || 3) - mediaFaltante);
-        let semRepetir = candidatosTodos.filter(c => !recentes.has(c.jogador.id)); let base = semRepetir.length > 0 ? semRepetir : candidatosTodos;
-        let menorDiff = Math.min(...base.map(diffDe)); let faixa = base.filter(c => diffDe(c) <= menorDiff + TOLERANCIA_NOTA);
-        let menorUso = Math.min(...faixa.map(c => contagem[c.jogador.id] || 0)); let menosUsados = faixa.filter(c => (contagem[c.jogador.id] || 0) === menorUso);
-        let melhorDiff = Math.min(...menosUsados.map(diffDe)); let empatados = menosUsados.filter(c => diffDe(c) === melhorDiff);
+        let deficits = Object.keys(formacaoIdeal).map(p => ({ p, falta: formacaoIdeal[p] - (formacaoAtual[p] || 0) })).filter(d => d.falta > 0.25).sort((a, b) => b.falta - a.falta);
+        let base = [];
+        for (const d of deficits) { base = candidatosTodos.filter(c => posicaoDe(c.jogador) === d.p); if (base.length > 0) break; }
+        if (base.length === 0) base = candidatosTodos.filter(c => posicaoDe(c.jogador) !== 'Goleiro');
+        if (base.length === 0) base = candidatosTodos;
+        let semRepetir = base.filter(c => !recentes.has(c.jogador.id)); if (semRepetir.length > 0) base = semRepetir;
+        let menorUso = Math.min(...base.map(c => contagem[c.jogador.id] || 0)); let empatados = base.filter(c => (contagem[c.jogador.id] || 0) === menorUso);
         let escolhido = empatados[Math.floor(Math.random() * empatados.length)];
-        candidatosTodos.splice(candidatosTodos.indexOf(escolhido), 1); escolhidos.push(escolhido); somaEscolhidos += (Number(escolhido.jogador.nivel) || 3); faltamRestante--;
+        candidatosTodos.splice(candidatosTodos.indexOf(escolhido), 1); escolhidos.push(escolhido); let pEsc = posicaoDe(escolhido.jogador); formacaoAtual[pEsc] = (formacaoAtual[pEsc] || 0) + 1; faltamRestante--;
     }
 
     if(!window.coringasAtivos[idTimeIncompleto]) window.coringasAtivos[idTimeIncompleto] = [];
@@ -1458,7 +1458,7 @@ async function sortearCoringasFila(idTimeIncompleto) {
     
     if(window.partidaAtualId) { await gravarPartida({ times_json: timesParaBanco(), reservas_json: reservasParaBanco() }); }
 
-    let msg = ``; escolhidos.forEach(c => msg += `<strong>${escapeHTML(c.jogador.nome)}</strong> (do ${escapeHTML(c.timeOriginalNome)})<br>`); 
+    let msg = ``; escolhidos.forEach(c => msg += `<strong>${escapeHTML(c.jogador.nome)}</strong> — ${escapeHTML(c.jogador.posicao || 'Linha')} (do ${escapeHTML(c.timeOriginalNome)})<br>`); 
     await customAlert("🎭 Coringas Sorteados", msg, "Continuar", "var(--primary)");
 
     salvarEstadoCompleto(); renderizarEscalacaoPublicaSumula(); atualizarFilaUI();
