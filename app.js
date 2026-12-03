@@ -498,9 +498,9 @@ function embaralhar(array) { for (let i = array.length - 1; i > 0; i--) { const 
 
 // Ajuste fino depois da distribuição: troca jogadores entre times enquanto isso diminuir a diferença de força.
 // Só troca goleiro com goleiro e, com "equilibrar posições", jogador da mesma posição; nunca deixa mais desigual a divisão de
-// Fora de Série (nota 6) e de craques (nota 5+). Critério: menor diferença entre o time mais forte e o mais fraco, depois a menor dispersão.
-// Time incompleto (vai receber coringa) entra na conta com cada vaga valendo a nota média dos jogadores de linha do sorteio.
-function refinarEquilibrioTimes(times, equilibrarPosicoes) {
+// Fora de Série (nota 6) e de craques (nota 5+). Critério: menor diferença entre o time mais forte e o mais fraco, depois a menor dispersão.// Time incompleto (vai receber coringa) entra na conta com cada vaga valendo a nota média dos jogadores de linha do sorteio.
+// `fixo` (opcional) marca quem não pode mudar de time (ex.: convidados já colocados no último time).
+function refinarEquilibrioTimes(times, equilibrarPosicoes, fixo) {
     const nota = (j) => Number(j.nivel) || 3;
     let linha = times.flat().filter(j => j.posicao !== 'Goleiro'); let mediaLinha = linha.length > 0 ? linha.reduce((acc, j) => acc + nota(j), 0) / linha.length : 3;
     let tamanhoMax = Math.max(...times.map(t => t.length));
@@ -522,7 +522,7 @@ function refinarEquilibrioTimes(times, equilibrarPosicoes) {
             for (let a = 0; a < indices.length; a++) for (let b = a + 1; b < indices.length; b++) {
                 let tA = times[indices[a]]; let tB = times[indices[b]];
                 tA.forEach((x, ix) => tB.forEach((y, iy) => {
-                    let delta = nota(x) - nota(y); if (delta === 0 || grupoTroca(x) !== grupoTroca(y)) return;
+                    let delta = nota(x) - nota(y); if (delta === 0 || grupoTroca(x) !== grupoTroca(y) || (fixo && (fixo(x) || fixo(y)))) return;
                     let novasSomas = [...somas]; novasSomas[a] -= delta; novasSomas[b] += delta; let aval = avaliar(novasSomas);
                     if (!melhor(aval, melhorAval) && !(melhores.length > 0 && aval[0] === melhorAval[0] && Math.abs(aval[1] - melhorAval[1]) < 1e-9)) return;
                     // Confere se a troca não concentra Fora de Série ou craques num time.
@@ -538,6 +538,35 @@ function refinarEquilibrioTimes(times, equilibrarPosicoes) {
             [tA[ix], tB[iy]] = [tB[iy], tA[ix]];
         }
     }
+}
+
+// Opção "Convidados no último time": os convidados vão para o(s) time(s) que entram por último na fila (os do fim da lista),
+// trocando de lugar com mensalistas desses times. Prefere trocar pela mesma posição e nota mais parecida, para mexer pouco no equilíbrio.
+// Devolve true se moveu alguém.
+function levarConvidadosParaUltimosTimes(times, equilibrarPosicoes) {
+    const ehConvidado = (j) => j.tipo === 'Convidado'; const nota = (j) => Number(j.nivel) || 3;
+    const posicoesConhecidas = ["Goleiro", "Zagueiro", "Lateral", "Meia", "Atacante"];
+    const grupo = (j) => j.posicao === 'Goleiro' ? 'Goleiro' : (equilibrarPosicoes ? (posicoesConhecidas.includes(j.posicao) ? j.posicao : 'Linha') : 'Linha');
+    let totalConvidados = times.flat().filter(ehConvidado).length; if (totalConvidados === 0) return false;
+    let destino = []; let vagas = 0;
+    for (let i = times.length - 1; i >= 0 && vagas < totalConvidados; i--) { if (times[i].length === 0) continue; destino.push(i); vagas += times[i].length; }
+    let moveu = false;
+    times.forEach((t, i) => {
+        if (destino.includes(i)) return;
+        t.filter(ehConvidado).forEach(conv => {
+            let opcoes = []; destino.forEach(d => times[d].forEach((m, im) => { if (!ehConvidado(m)) opcoes.push({ d, im, m }); }));
+            if (opcoes.length === 0) return;
+            // Goleiro só troca com goleiro; entre os demais, prefere a mesma posição.
+            let mesmoGrupo = opcoes.filter(o => grupo(o.m) === grupo(conv));
+            if (conv.posicao === 'Goleiro' || opcoes.every(o => o.m.posicao === 'Goleiro')) { if (mesmoGrupo.length === 0) return; opcoes = mesmoGrupo; }
+            else { let semGoleiro = opcoes.filter(o => o.m.posicao !== 'Goleiro'); opcoes = mesmoGrupo.length > 0 ? mesmoGrupo : semGoleiro; }
+            if (opcoes.length === 0) return;
+            opcoes.sort((a, b) => Math.abs(nota(a.m) - nota(conv)) - Math.abs(nota(b.m) - nota(conv)));
+            let { d, im, m } = opcoes[0]; let ic = t.indexOf(conv);
+            t[ic] = m; times[d][im] = conv; moveu = true;
+        });
+    });
+    return moveu;
 }
 
 async function iniciarSorteioComSuspense() {
@@ -684,6 +713,7 @@ async function sortearTimes(presentesBrutos, isAppend) {
         let prioCb = document.getElementById('priorizar-ordem'); let priorizarOrdem = prioCb ? prioCb.checked : false;
         let eqPosCb = document.getElementById('equilibrar-posicoes'); let equilibrarPosicoes = eqPosCb ? eqPosCb.checked : true;
         let selCompeticao = document.getElementById('modo-competicao'); let modoComp = selCompeticao ? selCompeticao.value : 'rei';
+        let convFimCb = document.getElementById('convidados-no-fim'); let convidadosNoFim = convFimCb ? convFimCb.checked : false;
         
         let incluiGoleiros = (modo === '14' || modo === 'todos');
         window.dataPartidaAtual = new Date().toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric'});
@@ -785,6 +815,7 @@ async function sortearTimes(presentesBrutos, isAppend) {
                 }
 
                 refinarEquilibrioTimes(timesLocais, equilibrarPosicoes);
+                if (convidadosNoFim && levarConvidadosParaUltimosTimes(timesLocais, equilibrarPosicoes)) refinarEquilibrioTimes(timesLocais, equilibrarPosicoes, j => j.tipo === 'Convidado');
                 timesLocais = timesLocais.filter(t => t.length > 0); timesNovos.push(...timesLocais);
             }
         }
