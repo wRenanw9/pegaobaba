@@ -1100,10 +1100,16 @@ async function recusarCoringa(idTime, idJogador) {
     window.timesSorteadosObjs.forEach(t => { t.coringas = window.coringasAtivos[t.id] || []; });
     if (!window.coringasRecusaram) window.coringasRecusaram = []; window.coringasRecusaram.push(c.jogador.id);
     renderizarEscalacaoPublicaSumula(); salvarEstadoCompleto();
+    let qtdAntes = window.coringasAtivos[idTime].length;
     await sortearCoringasFila(idTime);
-    // Se não houve substituto (banco vazio), a saída do coringa ainda precisa chegar ao servidor.
-    await gravarPartida({ times_json: timesParaBanco() });
+    // Se não houve substituto (banco vazio), a saída do coringa ainda precisa chegar ao servidor (o sorteio já grava quando acha alguém).
+    if ((window.coringasAtivos[idTime] || []).length === qtdAntes) await gravarPartida({ times_json: timesParaBanco() });
     renderizarEscalacaoPublicaSumula(); atualizarFilaUI();
+}
+// Botão "Recusou" dentro do aviso "Coringas Sorteados": fecha o aviso (como o "Continuar") e faz a troca.
+function recusarCoringaPeloAviso(idTime, idJogador) {
+    let btnContinuar = document.getElementById('modal-confirm-btn-primary'); if (btnContinuar) btnContinuar.click();
+    setTimeout(() => recusarCoringa(idTime, idJogador), 300);
 }
 
 function atualizarSelectsEquipes() {
@@ -1468,7 +1474,8 @@ async function sortearCoringasFila(idTimeIncompleto) {
     
     if(window.partidaAtualId) { await gravarPartida({ times_json: timesParaBanco(), reservas_json: reservasParaBanco() }); }
 
-    let msg = ``; escolhidos.forEach(c => msg += `<strong>${escapeHTML(c.jogador.nome)}</strong> — ${escapeHTML(c.jogador.posicao || 'Linha')} (do ${escapeHTML(c.timeOriginalNome)})<br>`); 
+    let msg = ``; escolhidos.forEach(c => msg += `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0; text-align:left;"><span><strong>${escapeHTML(c.jogador.nome)}</strong> — ${escapeHTML(c.jogador.posicao || 'Linha')}<br><span style="font-size:12px; color:var(--text-muted);">do ${escapeHTML(c.timeOriginalNome)}</span></span><button onclick="recusarCoringaPeloAviso(${idTimeIncompleto}, '${escapeJS(String(c.jogador.id))}')" style="width:auto; flex-shrink:0; margin:0; padding:8px 12px; font-size:13px; background:var(--white); color:var(--danger); border:1px solid var(--danger);">✖ Recusou</button></div>`);
+    msg += `<div style="font-size:12px; color:var(--text-muted); margin-top:6px;">Se alguém não quiser jogar, toque em "Recusou" e outro é sorteado na hora.</div>`;
     await customAlert("🎭 Coringas Sorteados", msg, "Continuar", "var(--primary)");
 
     salvarEstadoCompleto(); renderizarEscalacaoPublicaSumula(); atualizarFilaUI();
