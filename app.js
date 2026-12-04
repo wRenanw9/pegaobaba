@@ -1358,7 +1358,8 @@ async function darAltaDM() {
     if(jogador) {
         jogador.isDM = false; let msgAlert = `<strong>${escapeHTML(jogador.nome)}</strong> foi liberado pelo DM!`;
         let tamanhoIdeal = getTamanhoIdealTime();
-        let timeOrigem = jogador.timeOrigemId ? window.timesSorteadosObjs.find(t => t.id === jogador.timeOrigemId) : null;
+        // (o primeiro time tem id 0, então não dá para testar só "jogador.timeOrigemId ?")
+        let timeOrigem = (jogador.timeOrigemId !== undefined && jogador.timeOrigemId !== null) ? window.timesSorteadosObjs.find(t => t.id === jogador.timeOrigemId) : null;
 
         if (timeOrigem) {
             // PRIORIDADE: devolver o jogador para o time original dele
@@ -1426,22 +1427,30 @@ async function sortearCoringasFila(idTimeIncompleto) {
 
     if((elegiveisReservas.length + elegiveisOutros.length) < faltam) { let obsRecusa = recusaram.length > 0 ? `<br><br>(${recusaram.length} jogador${recusaram.length > 1 ? 'es recusaram' : ' recusou'} ser coringa e só volta${recusaram.length > 1 ? 'm' : ''} ao sorteio depois da próxima partida.)` : ''; return await customAlert("Banco Vazio", `Não há jogadores suficientes descansando para completar o time agora.<br><br>Aguarde o jogo atual acabar.${obsRecusa}`, "Entendi", "var(--warning)"); }
 
-    // Posição que falta: compara o time incompleto (com os coringas que já tem) com a formação média dos outros times
-    // (os completos; se não houver, todos). A nota não entra na escolha.
+    // Posição que falta (a nota não entra na escolha):
+    // 1) a de quem saiu do time para o DM e ainda não foi reposto (por substituto ou coringa);
+    // 2) para vagas que já nasceram vazias no sorteio, a comparação com a formação dos outros times — cada um contado
+    //    com os jogadores que ele mandou para o DM, para valer a formação original e não a do time desfalcado.
     const posicaoDe = (j) => ['Goleiro', 'Zagueiro', 'Lateral', 'Meia', 'Atacante'].includes(j.posicao) ? j.posicao : 'Linha';
-    let referencia = window.timesSorteadosObjs.filter(t => t.id !== idTimeIncompleto && t.jogadores.length === tamanhoIdeal); if (referencia.length === 0) referencia = window.timesSorteadosObjs.filter(t => t.id !== idTimeIncompleto);
-    let formacaoIdeal = {}; referencia.forEach(t => t.jogadores.forEach(j => { let p = posicaoDe(j); formacaoIdeal[p] = (formacaoIdeal[p] || 0) + 1 / referencia.length; }));
-    let formacaoAtual = {}; [...timeInc.jogadores, ...coringasAtuaisInc.map(c => c.jogador)].forEach(j => { let p = posicaoDe(j); formacaoAtual[p] = (formacaoAtual[p] || 0) + 1; });
+    const doDM = (idTime) => (window.reservasSorteados || []).filter(j => j.isDM && j.timeOrigemId === idTime);
+    let saiuDoTime = doDM(idTimeIncompleto).map(posicaoDe);
+    [...timeInc.jogadores.filter(j => j.timeSubstituindoId === idTimeIncompleto), ...coringasAtuaisInc.map(c => c.jogador)].forEach(j => { let i = saiuDoTime.indexOf(posicaoDe(j)); if (i === -1 && saiuDoTime.length > 0) i = 0; if (i !== -1) saiuDoTime.splice(i, 1); });
+    const formacaoOriginal = (t) => [...t.jogadores, ...doDM(t.id)];
+    let outros = window.timesSorteadosObjs.filter(t => t.id !== idTimeIncompleto);
+    let referencia = outros.filter(t => formacaoOriginal(t).length === tamanhoIdeal); if (referencia.length === 0) referencia = outros;
+    let formacaoIdeal = {}; referencia.forEach(t => formacaoOriginal(t).forEach(j => { let p = posicaoDe(j); formacaoIdeal[p] = (formacaoIdeal[p] || 0) + 1 / referencia.length; }));
+    let formacaoAtual = {}; [...formacaoOriginal(timeInc), ...coringasAtuaisInc.map(c => c.jogador)].forEach(j => { let p = posicaoDe(j); formacaoAtual[p] = (formacaoAtual[p] || 0) + 1; });
 
     let escolhidos = []; let faltamRestante = faltam;
 
-    // Para cada vaga: 1) a posição que mais falta no time; sem ninguém dessa posição descansando, qualquer jogador de linha
+    // Para cada vaga: 1) a posição que falta (acima); sem ninguém dessa posição descansando, qualquer jogador de linha
     // (goleiro só entra quando o que falta é goleiro). 2) Rodízio: quem foi coringa na partida anterior só entra se não
     // houver mais ninguém; entre os demais, joga quem foi coringa MENOS vezes neste baba. 3) Persistindo o empate, sorteio.
     let recentes = new Set(window.coringasUltimaPartida || []); let contagem = window.coringasContagem || {};
     let candidatosTodos = [...elegiveisReservas, ...elegiveisOutros];
     while (faltamRestante > 0 && candidatosTodos.length > 0) {
-        let deficits = Object.keys(formacaoIdeal).map(p => ({ p, falta: formacaoIdeal[p] - (formacaoAtual[p] || 0) })).filter(d => d.falta > 0.25).sort((a, b) => b.falta - a.falta);
+        let deficits = saiuDoTime.length > 0 ? saiuDoTime.map(p => ({ p }))
+            : Object.keys(formacaoIdeal).map(p => ({ p, falta: formacaoIdeal[p] - (formacaoAtual[p] || 0) })).filter(d => d.falta > 0.25).sort((a, b) => b.falta - a.falta);
         let base = [];
         for (const d of deficits) { base = candidatosTodos.filter(c => posicaoDe(c.jogador) === d.p); if (base.length > 0) break; }
         if (base.length === 0) base = candidatosTodos.filter(c => posicaoDe(c.jogador) !== 'Goleiro');
@@ -1450,6 +1459,7 @@ async function sortearCoringasFila(idTimeIncompleto) {
         let menorUso = Math.min(...base.map(c => contagem[c.jogador.id] || 0)); let empatados = base.filter(c => (contagem[c.jogador.id] || 0) === menorUso);
         let escolhido = empatados[Math.floor(Math.random() * empatados.length)];
         candidatosTodos.splice(candidatosTodos.indexOf(escolhido), 1); escolhidos.push(escolhido); let pEsc = posicaoDe(escolhido.jogador); formacaoAtual[pEsc] = (formacaoAtual[pEsc] || 0) + 1; faltamRestante--;
+        if (saiuDoTime.length > 0) { let i = saiuDoTime.indexOf(pEsc); saiuDoTime.splice(i === -1 ? 0 : i, 1); }
     }
 
     if(!window.coringasAtivos[idTimeIncompleto]) window.coringasAtivos[idTimeIncompleto] = [];
