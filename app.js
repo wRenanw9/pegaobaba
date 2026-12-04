@@ -1449,9 +1449,11 @@ async function sortearCoringasFila(idTimeIncompleto) {
 
     let escolhidos = []; let faltamRestante = faltam;
 
-    // Para cada vaga: 1) a posição que falta (acima); sem ninguém dessa posição descansando, qualquer jogador de linha
-    // (goleiro só entra quando o que falta é goleiro). 2) Rodízio: quem foi coringa na partida anterior só entra se não
-    // houver mais ninguém; entre os demais, joga quem foi coringa MENOS vezes neste baba. 3) Persistindo o empate, sorteio.
+    // Para cada vaga: 1) a posição que falta (acima); sem ninguém dessa posição descansando, a posição mais próxima
+    // (POSICOES_PROXIMAS); por fim, qualquer jogador de linha (goleiro só entra quando o que falta é goleiro).
+    // 2) Rodízio: quem foi coringa na partida anterior só entra se não houver mais ninguém; entre os demais, joga quem
+    // foi coringa MENOS vezes neste baba. 3) Persistindo o empate, sorteio.
+    const POSICOES_PROXIMAS = { Atacante: ['Meia', 'Lateral', 'Zagueiro', 'Linha'], Meia: ['Atacante', 'Lateral', 'Zagueiro', 'Linha'], Lateral: ['Zagueiro', 'Meia', 'Atacante', 'Linha'], Zagueiro: ['Lateral', 'Meia', 'Atacante', 'Linha'] };
     let recentes = new Set(window.coringasUltimaPartida || []); let contagem = window.coringasContagem || {};
     let candidatosTodos = [...elegiveisReservas, ...elegiveisOutros];
     while (faltamRestante > 0 && candidatosTodos.length > 0) {
@@ -1459,6 +1461,7 @@ async function sortearCoringasFila(idTimeIncompleto) {
             : Object.keys(formacaoIdeal).map(p => ({ p, falta: formacaoIdeal[p] - (formacaoAtual[p] || 0) })).filter(d => d.falta > 0.25).sort((a, b) => b.falta - a.falta);
         let base = [];
         for (const d of deficits) { base = candidatosTodos.filter(c => posicaoDe(c.jogador) === d.p); if (base.length > 0) break; }
+        if (base.length === 0 && deficits.length > 0) { for (const p of (POSICOES_PROXIMAS[deficits[0].p] || [])) { base = candidatosTodos.filter(c => posicaoDe(c.jogador) === p); if (base.length > 0) break; } }
         if (base.length === 0) base = candidatosTodos.filter(c => posicaoDe(c.jogador) !== 'Goleiro');
         if (base.length === 0) base = candidatosTodos;
         let semRepetir = base.filter(c => !recentes.has(c.jogador.id)); if (semRepetir.length > 0) base = semRepetir;
