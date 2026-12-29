@@ -117,9 +117,10 @@
                     
                     <div style="margin-bottom: 15px; background: var(--white); padding: 12px; border-radius: 8px; border: 2px solid var(--border);">
                         <label style="font-weight: 800; color: var(--dark); display: block; margin-bottom: 8px;">🎮 Formato da Competição:</label>
-                        <select id="modo-competicao" onchange="document.getElementById('opcao-terceiro-lugar').style.display = this.value === 'torneio' ? 'flex' : 'none'" style="margin-bottom: 0; width: 100%; font-weight: 700; color: var(--primary);">
+                        <select id="modo-competicao" onchange="document.getElementById('opcao-terceiro-lugar').style.display = this.value === 'torneio' ? 'flex' : 'none'; document.getElementById('btn-gerar-equipes').innerText = this.value === 'bavi' ? '⚔️ Montar Times do BAVI' : '🎲 Gerar Equipes'" style="margin-bottom: 0; width: 100%; font-weight: 700; color: var(--primary);">
                             <option value="rei">🔄 Rei da Quadra (Fila Infinita)</option>
                             <option value="torneio">🏆 Torneio Quadrangular (4 Times)</option>
+                            <option value="bavi">⚔️ BAVI (2 times montados por você)</option>
                         </select>
                         <div id="opcao-terceiro-lugar" style="display:none; gap:10px; align-items:flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);">
                             <input type="checkbox" id="terceiro-lugar" checked style="width:auto; margin-top:2px;">
@@ -167,7 +168,7 @@
                         </label>
                     </div>
                 </div>
-                <button onclick="iniciarSorteioComSuspense()" style="background: var(--accent-dark); margin-top: 15px; font-size:16px; padding:16px;">🎲 Gerar Equipes</button>
+                <button id="btn-gerar-equipes" onclick="iniciarSorteioComSuspense()" style="background: var(--accent-dark); margin-top: 15px; font-size:16px; padding:16px;">🎲 Gerar Equipes</button>
             </div>
 
             <div id="resultado" class="team-container"></div>
