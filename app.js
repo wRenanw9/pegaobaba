@@ -133,7 +133,7 @@ function processarDadosRecebidosNuvem(novaPartida) {
 // Nota, mensalidades e pagamento ficam apenas no elenco do organizador e voltam com hidratarJogadoresDaPartida().
 function jogadorPublico(j) {
     if (!j) return j; let pub = { id: j.id, nome: j.nome, posicao: j.posicao, tipo: j.tipo };
-    ['isDM', 'timeOrigemId', 'timeOrigemNome', 'timeSubstituindoId'].forEach(k => { if (j[k] !== undefined) pub[k] = j[k]; });
+    ['isDM', 'timeOrigemId', 'timeOrigemNome', 'timeSubstituindoId', 'emCampo'].forEach(k => { if (j[k] !== undefined) pub[k] = j[k]; });
     return pub;
 }
 function timesParaBanco() { return window.timesSorteadosObjs.map(t => ({ ...t, jogadores: t.jogadores.map(jogadorPublico), coringas: (t.coringas || []).map(c => ({ ...c, jogador: jogadorPublico(c.jogador) })) })); }
@@ -210,7 +210,7 @@ function carregarEstadoCompleto() {
                         
                         let html = `<div class="team" style="border-top-color: ${corHex};"><div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-bottom:10px;"><span style="font-size:18px; flex-shrink:0;">${emoji}</span><input type="text" value="${nomeEscaped}" onchange="atualizarNomeTime(${t.id}, this.value)" class="input-nome-time" placeholder="Nome do Time" style="color: ${corHex}; font-weight:bold; width:auto; flex:1 1 60px; min-width:0;" ${window.isModoPublico ? 'disabled' : ''}><span class="hidden-public" style="font-size:10px; background:var(--light); padding:3px 6px; border-radius:10px; border:1px solid var(--border); color:var(--text-muted); font-weight:bold; flex-shrink:0;" title="Soma do Nível Técnico">⭐ Força: ${forcaTime}</span></div><ul>`;
                         
-                        t.jogadores.forEach(j => { if(coringasEmprestadosIds.includes(j.id)) return; let posAbbr = posMap[j.posicao] || j.posicao; html += `<li><strong>${escapeHTML(j.nome)}</strong> ${j.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; }); 
+                        t.jogadores.forEach(j => { if(coringasEmprestadosIds.includes(j.id)) return; let posAbbr = posMap[j.posicao] || j.posicao; html += `<li><strong>${escapeHTML(j.nome)}</strong>${j.emCampo === false ? ' <span style="font-size:10px; color:var(--text-muted);">(banco)</span>' : ''} ${j.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; }); 
                         coringasTime.forEach(c => { let posAbbr = posMap[c.jogador.posicao] || c.jogador.posicao; html += `<li style="color: var(--primary); background: var(--tint-primary); margin-left: -5px; padding-left: 5px; border-radius: 4px;"><strong>🎭 ${escapeHTML(c.jogador.nome)}</strong> <span style="font-size:10px;">(do ${escapeHTML(c.timeOriginalNome)})</span> ${c.jogador.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; });
                         resHtml += html + `</ul></div>`;
                     });
@@ -567,23 +567,25 @@ function abrirMontagemBavi(presentes) {
     window.baviPresentes = presentes; window.baviEscolha = window.baviEscolha || {};
     // Rodada de BAVI em andamento (ex.: chegou mais gente): começa com os times como estão.
     let emAndamento = window.modoCompeticaoAtual === 'bavi' && !window.partidaSalva && window.timesSorteadosObjs.length === 2;
-    if (emAndamento) window.timesSorteadosObjs.forEach(t => t.jogadores.forEach(j => { if (window.baviEscolha[j.id] === undefined) window.baviEscolha[j.id] = t.id; }));
+    window.baviBanco = window.baviBanco || {};
+    if (emAndamento) window.timesSorteadosObjs.forEach(t => t.jogadores.forEach(j => { if (window.baviEscolha[j.id] === undefined) { window.baviEscolha[j.id] = t.id; if (j.emCampo === false) window.baviBanco[j.id] = true; } }));
     if (!window.baviNomes) window.baviNomes = emAndamento ? window.timesSorteadosObjs.map(t => t.nome) : ['Bahia', 'Vitória'];
     let btnP = document.getElementById('btn-ir-placares'); if (btnP) btnP.style.display = 'none';
     renderizarMontagemBavi();
 }
 function renderizarMontagemBavi() {
     let res = document.getElementById('resultado'); if (!res) return;
-    let presentes = window.baviPresentes || []; let escolha = window.baviEscolha || {}; let nomes = window.baviNomes;
+    let presentes = window.baviPresentes || []; let escolha = window.baviEscolha || {}; let nomes = window.baviNomes; let banco = window.baviBanco || {};
     const cores = [getCorHex('Azul'), getCorHex('Vermelho')];
-    let resumo = [0, 1].map(t => { let lista = presentes.filter(j => escolha[j.id] === t); let porPos = {}; lista.forEach(j => { let p = posMap[j.posicao] || j.posicao; porPos[p] = (porPos[p] || 0) + 1; }); return `<div style="flex:1; min-width:0; border-top:4px solid ${cores[t]}; background:var(--light); border-radius:8px; padding:8px; text-align:center;"><div style="font-weight:800; color:${cores[t]}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(nomes[t])}</div><div style="font-size:13px; font-weight:700;">${lista.length} jogador${lista.length === 1 ? '' : 'es'}</div><div style="font-size:11px; color:var(--text-muted);">⭐ Força ${lista.reduce((a, j) => a + (Number(j.nivel) || 3), 0)}${Object.keys(porPos).length ? ' · ' + Object.entries(porPos).map(([p, q]) => q + ' ' + p).join(', ') : ''}</div></div>`; }).join('');
+    let resumo = [0, 1].map(t => { let lista = presentes.filter(j => escolha[j.id] === t); let porPos = {}; lista.forEach(j => { let p = posMap[j.posicao] || j.posicao; porPos[p] = (porPos[p] || 0) + 1; }); return `<div style="flex:1; min-width:0; border-top:4px solid ${cores[t]}; background:var(--light); border-radius:8px; padding:8px; text-align:center;"><div style="font-weight:800; color:${cores[t]}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(nomes[t])}</div><div style="font-size:13px; font-weight:700;">${lista.length} jogador${lista.length === 1 ? '' : 'es'}</div><div style="font-size:11px; font-weight:700; color:${lista.filter(j => !banco[j.id]).length === getTamanhoIdealTime() ? 'var(--supabase)' : 'var(--danger)'};">${lista.filter(j => !banco[j.id]).length}/${getTamanhoIdealTime()} em campo · ${lista.filter(j => banco[j.id]).length} no banco</div><div style="font-size:11px; color:var(--text-muted);">⭐ Força ${lista.reduce((a, j) => a + (Number(j.nivel) || 3), 0)}${Object.keys(porPos).length ? ' · ' + Object.entries(porPos).map(([p, q]) => q + ' ' + p).join(', ') : ''}</div></div>`; }).join('');
     let semTime = presentes.filter(j => escolha[j.id] === undefined).length;
     let linhas = presentes.map(j => {
         let idJs = escapeJS(String(j.id)); let posAbbr = posMap[j.posicao] || j.posicao;
         let btn = (t) => { let ativo = escolha[j.id] === t; return `<button onclick="escolherTimeBavi('${idJs}', ${t})" style="width:auto; flex:1; margin:0; padding:8px 6px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:${ativo ? cores[t] : 'var(--white)'}; color:${ativo ? 'white' : cores[t]}; border:1px solid ${cores[t]};">${ativo ? '✓ ' : ''}${escapeHTML(nomes[t])}</button>`; };
-        return `<div style="display:flex; align-items:center; gap:6px; padding:6px 0; border-bottom:1px dashed var(--border);"><div style="flex:1 1 40%; min-width:0; font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHTML(j.nome)} ${j.tipo === 'Convidado' ? '<span class="badge badge-convidado">C</span>' : ''} <span class="badge badge-posicao" style="font-size:9px;">${escapeHTML(posAbbr)}</span></div><div style="display:flex; gap:6px; flex:1 1 60%; min-width:0;">${btn(0)}${btn(1)}</div></div>`;
+        let campo = escolha[j.id] === undefined ? '' : `<button onclick="alternarCampoBavi('${idJs}')" style="width:auto; flex-shrink:0; margin:0; padding:8px 6px; font-size:11px; background:var(--white); color:${banco[j.id] ? 'var(--text-muted)' : 'var(--supabase)'}; border:1px solid ${banco[j.id] ? 'var(--border)' : 'var(--supabase)'};">${banco[j.id] ? '🪑 Banco' : '🟢 Campo'}</button>`;
+        return `<div style="display:flex; align-items:center; gap:6px; padding:6px 0; border-bottom:1px dashed var(--border);"><div style="flex:1 1 35%; min-width:0; font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHTML(j.nome)} ${j.tipo === 'Convidado' ? '<span class="badge badge-convidado">C</span>' : ''} <span class="badge badge-posicao" style="font-size:9px;">${escapeHTML(posAbbr)}</span></div><div style="display:flex; gap:6px; flex:1 1 65%; min-width:0;">${btn(0)}${btn(1)}${campo}</div></div>`;
     }).join('');
-    res.innerHTML = `<div class="card" style="text-align:left;"><h2 style="margin-bottom:6px;">⚔️ Montar os times do BAVI</h2><p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">Toque no time de cada jogador. Todos os escolhidos entram na súmula (titulares e reservas).</p>
+    res.innerHTML = `<div class="card" style="text-align:left;"><h2 style="margin-bottom:6px;">⚔️ Montar os times do BAVI</h2><p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">Toque no time de cada jogador e diga quem começa em campo (🟢) e quem fica no banco (🪑). Na súmula, as trocas são feitas com "Sai" / "Entra".</p>
         <div style="display:flex; gap:8px; margin-bottom:10px;"><input type="text" value="${escapeHTML(nomes[0])}" oninput="window.baviNomes[0] = this.value" onchange="renderizarMontagemBavi()" placeholder="Nome do time 1" style="margin:0; font-weight:700; color:${cores[0]};"><input type="text" value="${escapeHTML(nomes[1])}" oninput="window.baviNomes[1] = this.value" onchange="renderizarMontagemBavi()" placeholder="Nome do time 2" style="margin:0; font-weight:700; color:${cores[1]};"></div>
         <div style="display:flex; gap:8px; margin-bottom:12px;">${resumo}</div>
         ${linhas}
@@ -592,7 +594,18 @@ function renderizarMontagemBavi() {
 }
 function escolherTimeBavi(idJogador, time) {
     let atual = window.baviEscolha[idJogador]; let id = (window.baviPresentes || []).find(j => String(j.id) === String(idJogador)); if (!id) return;
-    if (atual === time) delete window.baviEscolha[id.id]; else window.baviEscolha[id.id] = time;
+    if (atual === time) { delete window.baviEscolha[id.id]; delete window.baviBanco[id.id]; }
+    else {
+        window.baviEscolha[id.id] = time;
+        // Começa em campo até completar o time; depois disso, entra no banco.
+        let emCampo = (window.baviPresentes || []).filter(j => j.id !== id.id && window.baviEscolha[j.id] === time && !window.baviBanco[j.id]).length;
+        if (emCampo >= getTamanhoIdealTime()) window.baviBanco[id.id] = true; else delete window.baviBanco[id.id];
+    }
+    renderizarMontagemBavi();
+}
+function alternarCampoBavi(idJogador) {
+    let j = (window.baviPresentes || []).find(x => String(x.id) === String(idJogador)); if (!j) return;
+    if (window.baviBanco[j.id]) delete window.baviBanco[j.id]; else window.baviBanco[j.id] = true;
     renderizarMontagemBavi();
 }
 async function confirmarTimesBavi() {
@@ -605,7 +618,8 @@ async function confirmarTimesBavi() {
     let manter = window.modoCompeticaoAtual === 'bavi' && window.partidaAtualId && !window.partidaSalva && window.timesSorteadosObjs.length === 2 && !baviEncerrado();
     if (!manter) { zerarRodadaParaNovosTimes(); window.jogosDaRodada = [{ tipo: 'modo', modo: 'bavi' }]; window.dataPartidaAtual = new Date().toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric'}); }
     window.modoCompeticaoAtual = 'bavi';
-    window.timesSorteadosObjs = [0, 1].map(t => ({ id: t, corBase: ['Azul', 'Vermelho'][t], nome: nomes[t], jogadores: times[t], coringas: [] }));
+    let banco = window.baviBanco || {};
+    window.timesSorteadosObjs = [0, 1].map(t => ({ id: t, corBase: ['Azul', 'Vermelho'][t], nome: nomes[t], jogadores: times[t].map(j => ({ ...j, emCampo: !banco[j.id] })), coringas: [] }));
     window.reservasSorteados = semTime; window.filaEquipes = [0, 1];
     try { atualizarFinanceiro(); } catch(e) {}
     if (manter) await gravarPartida({ times_json: timesParaBanco(), reservas_json: reservasParaBanco(), fila_json: window.filaEquipes, quantidade_jogadores: presentes.length });
@@ -614,6 +628,7 @@ async function confirmarTimesBavi() {
     renderizarResultadoSorteio();
     let btnSum = document.getElementById('btn-ir-placares'); if (btnSum) { btnSum.style.display = 'block'; btnSum.innerText = "📝 Preencher Súmula"; }
     renderizarSumula();
+    let esc = document.getElementById('container-escalacao-toggled'); if (esc && (esc.style.display === 'none' || esc.style.display === '')) toggleEscalacao();
 }
 
 async function iniciarSorteioComSuspense() {
@@ -927,7 +942,7 @@ function renderizarResultadoSorteio() {
             let forcaTime = t.jogadores.reduce((acc, j) => acc + (Number(j.nivel)||3), 0) + coringasTime.reduce((acc, c) => acc + (Number(c.jogador.nivel)||3), 0);
 
             let html = `<div class="team" style="border-top-color: ${corHex};"><div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-bottom:10px;"><span style="font-size:18px; flex-shrink:0;">${emoji}</span><input type="text" value="${nomeEscaped}" onchange="atualizarNomeTime(${t.id}, this.value)" class="input-nome-time" placeholder="Nome do Time" style="color: ${corHex}; font-weight:bold; width:auto; flex:1 1 60px; min-width:0;" ${window.isModoPublico ? 'disabled' : ''}><span class="hidden-public" style="font-size:10px; background:var(--light); padding:3px 6px; border-radius:10px; border:1px solid var(--border); color:var(--text-muted); font-weight:bold; flex-shrink:0;" title="Soma do Nível Técnico">⭐ Força: ${forcaTime}</span></div><ul>`;
-            t.jogadores.forEach(j => { if(coringasEmprestadosIds.includes(j.id)) return; let posAbbr = posMap[j.posicao] || j.posicao; html += `<li><strong>${escapeHTML(j.nome)}</strong> ${j.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; }); 
+            t.jogadores.forEach(j => { if(coringasEmprestadosIds.includes(j.id)) return; let posAbbr = posMap[j.posicao] || j.posicao; html += `<li><strong>${escapeHTML(j.nome)}</strong>${j.emCampo === false ? ' <span style="font-size:10px; color:var(--text-muted);">(banco)</span>' : ''} ${j.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; }); 
             coringasTime.forEach(c => { let posAbbr = posMap[c.jogador.posicao] || c.jogador.posicao; html += `<li style="color: var(--primary); background: var(--tint-primary); margin-left: -5px; padding-left: 5px; border-radius: 4px;"><strong>🎭 ${escapeHTML(c.jogador.nome)}</strong> <span style="font-size:10px;">(do ${escapeHTML(c.timeOriginalNome)})</span> ${c.jogador.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; });
             resHtml += html + `</ul></div>`;
         });
@@ -1144,8 +1159,10 @@ function renderizarEscalacaoPublicaSumula() {
         let html = `<div class="team" style="border-top-color: ${corHex}; position:relative;"><div style="display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:6px; margin-bottom:10px;"><div style="display:flex; align-items:center; gap:5px; min-width:0; flex:1 1 auto;"><span style="font-size:18px; flex-shrink:0;">${emoji}</span><input type="text" value="${escapeHTML(t.nome)}" onchange="atualizarNomeTime(${t.id}, this.value)" class="input-nome-time" placeholder="Nome do Time" style="color: ${corHex}; width:auto; font-weight:bold; flex:1 1 50px; min-width:0;" ${window.isModoPublico ? 'disabled' : ''}><span class="hidden-public" style="font-size:10px; background:var(--light); padding:3px 6px; border-radius:10px; border:1px solid var(--border); color:var(--text-muted); font-weight:bold; flex-shrink:0;" title="Soma do Nível Técnico">⭐ Força: ${forcaTime}</span></div>`;
         if(!window.isModoPublico && !window.partidaSalva) { let btnCoringaHtml = `<button onclick="sortearCoringasFila(${t.id})" class="btn-coringa-fila" style="background:var(--primary); color:white; border:none; padding:6px 10px; border-radius:4px; font-size:11px; cursor:pointer; font-weight:bold; flex-shrink:0; white-space:nowrap;">🎭 Coringa</button>`; if(qtdAtual < tamanhoIdeal && window.modoCompeticaoAtual !== 'bavi') { html += btnCoringaHtml; } }
         html += `</div><ul>`;
+        if (window.modoCompeticaoAtual === 'bavi') { html += listaEscalacaoBavi(t); } else {
         t.jogadores.forEach(j => { if(coringasEmprestadosIds.includes(j.id)) return; let posAbbr = posMap[j.posicao] || j.posicao; html += `<li><strong>${escapeHTML(j.nome)}</strong> ${j.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; }); 
         coringasTime.forEach(c => { let posAbbr = posMap[c.jogador.posicao] || c.jogador.posicao; let btnRecusou = (!window.isModoPublico && !window.partidaSalva) ? `<button onclick="recusarCoringa(${t.id}, '${escapeJS(String(c.jogador.id))}')" style="float:right; width:auto; margin:0 4px 0 0; padding:2px 8px; font-size:10px; background:var(--white); color:var(--danger); border:1px solid var(--danger); border-radius:4px;">✖ Recusou</button>` : ''; html += `<li style="color: var(--primary); background: var(--tint-primary); margin-left: -5px; padding-left: 5px; border-radius: 4px;">${btnRecusou}<strong>🎭 ${escapeHTML(c.jogador.nome)}</strong> <span style="font-size:10px;">(do ${escapeHTML(c.timeOriginalNome)})</span> ${c.jogador.posicao!=='Linha'?`<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>`:''}</li>`; });
+        }
         htmlEscalacao += html + `</ul></div>`;
     });
     
@@ -1154,6 +1171,24 @@ function renderizarEscalacaoPublicaSumula() {
 }
 
 function atualizarCoringasUI() { renderizarEscalacaoPublicaSumula(); }
+
+// BAVI: escalação de um time em "Em campo" e "Banco". O organizador troca com "Sai" / "Entra"; quem acompanha pelo código só vê.
+function listaEscalacaoBavi(t) {
+    let tamanhoIdeal = getTamanhoIdealTime(); let podeTrocar = !window.isModoPublico && !window.partidaSalva;
+    let emCampo = t.jogadores.filter(j => j.emCampo !== false); let banco = t.jogadores.filter(j => j.emCampo === false);
+    const item = (j, acao) => { let posAbbr = posMap[j.posicao] || j.posicao; let btn = podeTrocar ? `<button onclick="substituirBavi(${t.id}, '${escapeJS(String(j.id))}')" style="float:right; width:auto; margin:0 4px 0 0; padding:2px 8px; font-size:10px; background:var(--white); color:${acao === 'sai' ? 'var(--danger)' : 'var(--supabase)'}; border:1px solid ${acao === 'sai' ? 'var(--danger)' : 'var(--supabase)'}; border-radius:4px;">${acao === 'sai' ? '⬇ Sai' : '⬆ Entra'}</button>` : ''; return `<li style="${acao === 'entra' ? 'color:var(--text-muted);' : ''}">${btn}<strong>${escapeHTML(j.nome)}</strong> ${j.posicao !== 'Linha' ? `<span class="badge badge-posicao" style="display:inline-block; min-width:32px; text-align:center; font-size:9px;">${posAbbr}</span>` : ''}</li>`; };
+    let corContagem = emCampo.length === tamanhoIdeal ? 'var(--supabase)' : 'var(--danger)';
+    let html = `<li style="font-size:11px; font-weight:800; text-transform:uppercase; color:${corContagem}; border-bottom:none; padding-bottom:2px;">🟢 Em campo (${emCampo.length}/${tamanhoIdeal})${emCampo.length > tamanhoIdeal ? ' — tire alguém' : emCampo.length < tamanhoIdeal ? ' — falta gente' : ''}</li>`;
+    emCampo.forEach(j => html += item(j, 'sai'));
+    if (banco.length > 0) { html += `<li style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text-muted); border-bottom:none; padding:10px 0 2px;">🪑 Banco (${banco.length})</li>`; banco.forEach(j => html += item(j, 'entra')); }
+    return html;
+}
+async function substituirBavi(idTime, idJogador) {
+    let t = window.timesSorteadosObjs.find(x => x.id === idTime); let j = t && t.jogadores.find(x => String(x.id) === String(idJogador)); if (!j) return;
+    j.emCampo = (j.emCampo === false); // banco → campo, campo → banco
+    renderizarEscalacaoPublicaSumula(); salvarEstadoCompleto();
+    await gravarPartida({ times_json: timesParaBanco() });
+}
 
 // Coringa que não quer jogar: sai do time (continua no time dele, sem ir para o DM) e já sorteia outro no lugar.
 // Ele não é sorteado de novo até a próxima partida terminar.
@@ -1244,8 +1279,8 @@ async function abrirModalGol(lado) {
     const containerJogadores = document.getElementById('lista-jogadores-gol'); if(!containerJogadores) return alert("Lista de jogadores do modal não encontrada.");
     
     let titMod = document.getElementById('titulo-modal-gol'); if(titMod) titMod.innerText = `Gol do(a) ${escapeHTML(timeObj.nome)}`;
-    let htmlBotoes = ""; let jogadoresTime = [...timeObj.jogadores].sort((a,b) => (a.nome||"").localeCompare(b.nome||""));
-    jogadoresTime.forEach(j => { htmlBotoes += `<button class="btn-jogador-gol" onclick="registrarGol('${lado}', '${escapeJS(j.nome)}')">⚽ ${escapeHTML(j.nome)}</button>`; });
+    let htmlBotoes = ""; let jogadoresTime = [...timeObj.jogadores].sort((a,b) => (a.emCampo === false) - (b.emCampo === false) || (a.nome||"").localeCompare(b.nome||""));
+    jogadoresTime.forEach(j => { let banco = window.modoCompeticaoAtual === 'bavi' && j.emCampo === false; htmlBotoes += `<button class="btn-jogador-gol" ${banco ? 'style="opacity:0.6;"' : ''} onclick="registrarGol('${lado}', '${escapeJS(j.nome)}')">⚽ ${escapeHTML(j.nome)}${banco ? ' (banco)' : ''}</button>`; });
 
     let coringasTime = (timeObj.coringas && timeObj.coringas.length > 0) ? timeObj.coringas : ((window.coringasAtivos && window.coringasAtivos[selTimeId]) ? window.coringasAtivos[selTimeId] : []);
     coringasTime.forEach(c => { htmlBotoes += `<button class="btn-jogador-gol" style="background: var(--tint-primary); color:var(--primary); border-color:var(--primary);" onclick="registrarGol('${lado}', '${escapeJS(c.jogador.nome)}')">🎭 ${escapeHTML(c.jogador.nome)} (Coringa)</button>`; });
