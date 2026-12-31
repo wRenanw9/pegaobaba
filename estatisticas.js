@@ -195,20 +195,29 @@ function htmlDuelo(lista, elenco) {
 }
 
 // ---------- página do jogador ----------
+// Conquistas com níveis (bronze, prata, ouro) no período escolhido.
+// Cada item: [ícone, nome, descrição, conquistou?, texto à direita, nível 0-3, progresso p/ o próximo nível]
+const NIVEIS_CONQ = ['', 'Bronze', 'Prata', 'Ouro'];
+function conquistaComNivel(ic, nome, desc, valor, metas, unidade, fmt, bloqueio) {
+    let f = fmt || (v => String(v)); let nivel = bloqueio ? 0 : metas.filter(m => valor >= m).length;
+    let prox = bloqueio ? bloqueio : nivel < 3 ? `${f(valor)}/${f(metas[nivel])} ${unidade} para ${NIVEIS_CONQ[nivel + 1]}` : 'Nível máximo!';
+    let pct = bloqueio ? 0 : nivel >= 3 ? 100 : Math.min(100, Math.round((valor - (nivel ? metas[nivel - 1] : 0)) / (metas[nivel] - (nivel ? metas[nivel - 1] : 0)) * 100));
+    return [ic, nome, desc + ` (${metas.map(f).join(' / ')})`, nivel > 0, nivel ? NIVEIS_CONQ[nivel] : '', nivel, prox, Math.max(0, pct)];
+}
 function conquistasDoJogador(s, posicao) {
+    let semCartao = (s.porBaba || []).filter(b => !(b.c && (b.c.amarelo || b.c.azul || b.c.vermelho))).length;
+    let media = s.media || 0; const dec = v => Number(v).toFixed(1).replace('.', ',');
     return [
-        ['⚽', 'Hat-trick', '3+ gols em um mesmo baba', s.hat > 0, s.hat ? s.hat + 'x' : ''],
-        ['👑', 'Rei do Baba', 'Craque do baba (mais gols + assistências do dia)', s.craque > 0, s.craque ? s.craque + 'x' : ''],
-        ['🎯', 'Artilheiro Nato', '5+ gols no período', s.gols >= 5, s.gols + ' gols'],
-        ['💯', 'Clube dos 10', '10+ gols no período', s.gols >= 10, s.gols + ' gols'],
-        ['🅰️', 'Garçom Fino', '3+ assistências', s.assist >= 3, s.assist + ' ass.'],
-        ['🔥', 'Em Chamas', 'Média de 2+ gols por baba (mín. 2 babas)', s.babas >= 2 && s.media >= 2, s.media.toFixed(1).replace('.', ',') + '/baba'],
-        ['🧤', 'Paredão', 'Foi o Paredão do dia: fechou o gol quando precisou', s.paredao > 0, s.paredao ? s.paredao + 'x' : ''],
-        ['🏃', 'Fominha', '3+ babas jogados', s.babas >= 3, s.babas + ' babas'],
-        ['🏛️', 'Dono da Camisa', '10+ babas jogados', s.babas >= 10, s.babas + ' babas'],
-        ['🕊️', 'Fair Play', '3+ babas sem nenhum cartão', s.babas >= 3 && s.cartoes === 0, '0 cartões'],
-        ['🟨', 'Casca Grossa', 'Tomou cartão amarelo', s.amarelo > 0, s.amarelo ? s.amarelo + 'x' : ''],
-        ['🟥', 'Ganhou a Rua', 'Tomou cartão vermelho ou azul', s.vermelho + s.azul > 0, (s.vermelho + s.azul) ? (s.vermelho + s.azul) + 'x' : '']
+        conquistaComNivel('⚽', 'Hat-trick', 'Vezes com 3+ gols num baba', s.hat || 0, [1, 3, 5], 'vezes'),
+        conquistaComNivel('👑', 'Rei do Baba', 'Vezes craque do baba', s.craque || 0, [1, 5, 10], 'vezes'),
+        conquistaComNivel('🎯', 'Artilheiro', 'Gols marcados', s.gols || 0, [10, 25, 50], 'gols'),
+        conquistaComNivel('🅰️', 'Garçom', 'Assistências', s.assist || 0, [5, 15, 30], 'assist.'),
+        conquistaComNivel('🔥', 'Em Chamas', 'Média de gols por baba', media, [1, 1.5, 2], 'de média', dec, (s.babas || 0) < 5 ? `Jogue 5 babas (${s.babas || 0}/5)` : null),
+        conquistaComNivel('🏃', 'Fominha', 'Babas jogados', s.babas || 0, [5, 15, 30], 'babas'),
+        conquistaComNivel('🕊️', 'Fair Play', 'Babas sem cartão', semCartao, [5, 15, 30], 'babas'),
+        conquistaComNivel('🧤', 'Paredão', 'Vezes Paredão do dia (foi para o gol e fechou)', s.paredao || 0, [1, 3, 5], 'vezes'),
+        ['🟨', 'Casca Grossa', 'Tomou cartão amarelo', s.amarelo > 0, s.amarelo ? s.amarelo + 'x' : '', 0, '', 0],
+        ['🟥', 'Ganhou a Rua', 'Tomou cartão vermelho ou azul', s.vermelho + s.azul > 0, (s.vermelho + s.azul) ? (s.vermelho + s.azul) + 'x' : '', 0, '', 0]
     ];
 }
 function posicaoNoRanking(st, nome, chave) {
@@ -403,7 +412,7 @@ function renderizarPerfilJogador() {
     let stat = (v, r) => `<div><b>${v}</b><span>${r}</span></div>`;
     let rotPer = { mes: 'do mês', ano: 'de ' + new Date().getFullYear(), carreira: 'da carreira' }[per];
     let posR = [['gols', 'na artilharia'], ['assist', 'nas assistências'], ['ga', 'em gols + assist.']].map(([k, r]) => { let p = posicaoNoRanking(st, nome, k); return p ? `${p}º ${r}` : null; }).filter(Boolean);
-    let conq = conquistasDoJogador(s, j.posicao); let qtdConq = conq.filter(c => c[3]).length;
+    let conq = conquistasDoJogador(s, j.posicao); let qtdConq = conq.filter(c => c[3]).length; let medalhas = [3, 2, 1].map(n => conq.filter(c => c[5] === n).length);
     let big = (v, r, cls) => `<div class="perfil-num ${cls || ''}"><b>${v}</b><span>${r}</span></div>`;
     let ultimos = s.porBaba.slice(0, 8).map(b => {
         let tags = (b.craque ? '<span class="tag-craque">👑 Craque</span>' : '') + (b.paredao ? '<span class="tag-craque">🧤 Paredão</span>' : '') + (b.c.amarelo ? '🟨'.repeat(b.c.amarelo) : '') + (b.c.azul ? '🟦'.repeat(b.c.azul) : '') + (b.c.vermelho ? '🟥'.repeat(b.c.vermelho) : '');
@@ -427,8 +436,8 @@ function renderizarPerfilJogador() {
             ${big(s.gols, 'Gols')}${big(s.assist, 'Assistências')}${big(s.babas, 'Babas jogados')}${big(s.craque, 'Vezes craque', 'ouro')}
             ${big(fmt(s.media.toFixed(1)), 'Gols por baba')}${big(s.amarelo, 'Amarelos 🟨')}${big(s.azul, 'Azuis 🟦')}${big(s.vermelho, 'Vermelhos 🟥')}
         </div>
-        <p class="kicker-perfil">Conquistas · ${qtdConq}/${conq.length}</p>
-        <div class="conquistas">${conq.map(([ic, n, d, ok, q]) => `<div class="conquista ${ok ? '' : 'bloq'}" title="${ok ? 'Desbloqueado!' : 'Bloqueado'}"><span class="c-ic">${ic}</span><b>${n}</b><small>${d}</small>${ok && q ? `<em>${q}</em>` : ''}</div>`).join('')}</div>
+        <p class="kicker-perfil">Conquistas · ${qtdConq}/${conq.length}${medalhas.some(x => x) ? ` <span class="conq-medalhas">${medalhas[0] ? '🥇' + medalhas[0] + ' ' : ''}${medalhas[1] ? '🥈' + medalhas[1] + ' ' : ''}${medalhas[2] ? '🥉' + medalhas[2] : ''}</span>` : ''}</p>
+        <div class="conquistas">${conq.map(([ic, n, d, ok, q, nv, prox, pct]) => `<div class="conquista ${ok ? '' : 'bloq'} ${nv ? 'nivel-' + nv : ''}" title="${escapeHTML(d)}"><span class="c-ic">${ic}</span><b>${n}</b><small>${prox || d}</small>${ok && q ? `<em>${q}</em>` : ''}${prox && nv < 3 ? `<i class="c-barra"><i style="width:${pct}%"></i></i>` : ''}</div>`).join('')}</div>
         <p class="kicker-perfil">Últimos babas</p>
         ${ultimos ? `<table class="tabela-stats perfil-tab"><thead><tr><th>Data</th><th>G</th><th>A</th><th style="text-align:left;">Destaques</th></tr></thead><tbody>${ultimos}</tbody></table>` : '<p class="rank-vazio">Ainda não tem babas registrados nesse período.</p>'}
         <button type="button" class="btn-whatsapp" style="margin-top:18px;" onclick="compartilharPerfilJogador()">📱 Compartilhar no WhatsApp</button>`;

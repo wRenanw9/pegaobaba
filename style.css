@@ -641,3 +641,12 @@ button.pag-mes { cursor: pointer; font: inherit; color: inherit; background: #1A
 /* Paredão do dia (Súmula) */
 .paredao-dia { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--gold); border-radius: 8px; font-size: 13px; }
 .lp-chips .lp-chip.marcado { background: var(--gold) !important; color: var(--black) !important; border-color: var(--gold) !important; }
+
+/* Conquistas com níveis */
+.conquista.nivel-1 { border-color: #CD7F32; } .conquista.nivel-1 em { color: #E0A060; }
+.conquista.nivel-2 { border-color: #C0C7CF; } .conquista.nivel-2 em { color: #DDE3EA; }
+.conquista.nivel-3 { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset, 0 0 12px rgba(201,164,92,.25); } .conquista.nivel-3 em { color: var(--gold-l); }
+.c-barra { display: block; height: 4px; background: rgba(255,255,255,.08); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+.c-barra > i { display: block; height: 100%; background: var(--gold); border-radius: 4px; }
+.conquista.bloq .c-barra { opacity: 1; }
+.conq-medalhas { letter-spacing: 0; text-transform: none; font-size: 12px; margin-left: 6px; }
