@@ -56,7 +56,7 @@ function renderizarListaPresenca() {
     const opPos = (v) => ['Goleiro', 'Zagueiro', 'Lateral', 'Meia', 'Atacante'].map(p => `<option value="${p}"${p === v ? ' selected' : ''}>${p}</option>`).join('');
     const opNivel = (v) => '<option value="">Nota…</option>' + NOTAS_LISTA.map(([n, t]) => `<option value="${n}"${String(v || '') === n ? ' selected' : ''}>${t}</option>`).join('');
     let pendentes = 0;
-    let itens = m.vao.map((l, i) => `<li><span class="lp-nome">${escapeHTML(l.nome)}</span> ${sig(l.posicao)}
+    let itens = m.vao.map((l, i) => `<li><span class="lp-nome">${escapeHTML(l.nome)}${(typeof estaBloqueado === 'function' && estaBloqueado((jogadores || []).find(x => x.id === l.jogador_id))) ? ' <span title="Bloqueado: cobrança pendente">🔒</span>' : ''}</span> ${sig(l.posicao)}
         <button type="button" class="lp-x" title="Marcar que não vai" onclick="marcarPresencaAdm('${l.jogador_id}', false)">não vai</button>
         ${l.convidados.map((c, k) => {
             if (convAprovado(c, nomesElenco)) return `<div class="lp-conv">↳ ${escapeHTML(c.nome)} ${sig(c.posicao)} <small>convidado de ${escapeHTML(l.nome)}</small> <small class="txt-ok">· aprovado${c.aprovado ? ' · ' + reais(c.valor !== null && c.valor !== undefined && c.valor !== '' ? c.valor : padraoDiaria()) : ''}</small>

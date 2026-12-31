@@ -264,6 +264,7 @@ function htmlMeusPagamentos() {
         if (valor) html += `<div class="pag-linha">Mensalidade: <b>${real(valor)}</b></div>`;
         html += `<div class="pag-meses">${linhas}</div>`;
     }
+    if (typeof htmlCobrancasPessoal === 'function') html += htmlCobrancasPessoal(p, real);
     html += htmlConvidadosDoSocio(p, real);
     if (p.pix) html += `<div class="pag-pix"><span>Chave PIX</span><b id="pag-pix-chave">${escapeHTML(p.pix)}</b><button type="button" class="btn-small" onclick="copiarPixPerfil(this)">📋 Copiar chave</button></div>`;
     return html + '<div class="pag-obs">Dúvidas sobre pagamento? Fale com o organizador.</div></div>';
@@ -303,6 +304,7 @@ function renderizarPresencaPessoal() {
     let html = '<p class="kicker-perfil">📅 Próximo baba</p>';
     if (j.tipo !== 'Mensalista') { el.innerHTML = html + '<p class="rank-vazio">A confirmação pelo app é para os mensalistas. Fale com o sócio que te convidou.</p>'; return; }
     if (j.afastado) { el.innerHTML = html + '<p class="rank-vazio">⏸️ Você está afastado do baba. Para voltar, fale com o organizador.</p>'; return; }
+    if (j.bloqueado) { el.innerHTML = html + '<div class="pag-resumo pend">🔒 Você está bloqueado por uma cobrança pendente.</div><p class="rank-vazio">Veja o valor na aba <b>Financeiro</b>. Depois de pagar, o organizador libera a sua presença.</p>'; return; }
     if (!pr || !pr.data) { el.innerHTML = html + '<p class="rank-vazio">O organizador ainda não definiu o dia do baba.</p>'; return; }
     const doBanco = () => (rankParse(pr.convidados) || []).map(c => ({ nome: c.nome, posicao: c.posicao || '', nivel: c.nivel ? String(c.nivel) : '', aprovado: c.aprovado === true || c.aprovado === 'true', valor: c.valor }));
     let salvos = doBanco();

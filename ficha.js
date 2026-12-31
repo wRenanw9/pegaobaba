@@ -34,7 +34,8 @@ function renderizarFichaJogador() {
     if (pago && ehMensal) { let v = j.pagamentos_json[mesKey]; valorPagoAgora = typeof v === 'number' ? v : padrao; }
     if (pago && !ehMensal) { let d = typeof diariaDoConvidado === 'function' ? diariaDoConvidado(j) : null; valorPagoAgora = d ? Number(d.valor) || 0 : null; }
 
-    box.innerHTML = `${j.afastado ? '<div class="ficha-afastado">⏸️ <b>Afastado</b> · fora das listas, da presença e do sorteio. Histórico, código e pagamentos ficam guardados.</div>' : ''}
+    let bloqueado = typeof estaBloqueado === 'function' && estaBloqueado(j);
+    box.innerHTML = `${bloqueado ? '<div class="ficha-afastado ficha-bloqueado">🔒 <b>Bloqueado</b> · tem cobrança pendente. Não confirma presença nem entra no sorteio até pagar ou você liberar.</div>' : ''}${j.afastado ? '<div class="ficha-afastado">⏸️ <b>Afastado</b> · fora das listas, da presença e do sorteio. Histórico, código e pagamentos ficam guardados.</div>' : ''}
         <div class="ficha-topo">
             <div class="ficha-foto-linha">
                 <div class="ficha-foto">${fotoValida(j.foto) ? `<img src="${j.foto}" alt="">` : escapeHTML((j.nome || '?').trim().charAt(0).toUpperCase())}</div>
@@ -55,6 +56,7 @@ function renderizarFichaJogador() {
         </div>
         <p class="pres-dica" style="margin-top:2px;">${combinado !== null ? `Paga <b>${moeda(combinado)}</b> (combinado). Apague o valor para voltar ao padrão.` : 'Em branco = valor padrão do baba. Use para desconto ou preço diferente.'}</p>
 
+        ${typeof htmlCobrancasFicha === 'function' ? htmlCobrancasFicha(j) : ''}
         <p class="kicker-perfil">✏️ Dados do jogador</p>
         <div class="ficha-form">
             <label>Nome<input type="text" id="ficha-nome" value="${escapeHTML(j.nome)}" maxlength="40" autocomplete="off"></label>

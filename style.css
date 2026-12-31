@@ -613,3 +613,16 @@ body, :root[data-theme] body { background-color: var(--black); }
 .linha-afastado { opacity: .6; }
 .linha-afastado .col-nome { display: flex; align-items: center; gap: 6px; }
 .ficha-afastado { background: rgba(201,164,92,.1); border: 1px solid var(--gold); border-radius: 10px; padding: 8px 10px; font-size: 13px; margin-bottom: 12px; }
+
+/* Cobranças avulsas */
+.cob-quadro { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin: 14px 0; }
+.cob-quadro summary { cursor: pointer; list-style: none; }
+.cob-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+.cob-info { display: flex; flex-direction: column; gap: 2px; font-size: 14px; min-width: 0; }
+.cob-info small { font-size: 12px; color: var(--text-muted); }
+.cob-botoes { display: flex; gap: 4px; flex-shrink: 0; }
+.cob-item.pago { opacity: .7; }
+.cob-liberado { color: var(--gold); }
+.cob-nova { display: grid; grid-template-columns: 1fr 90px; gap: 6px; margin-top: 10px; }
+.cob-nova button { grid-column: 1 / -1; }
+.ficha-bloqueado { border-color: var(--danger); background: rgba(220,53,69,.1); }
