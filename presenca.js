@@ -188,3 +188,23 @@ function preencherDiaBabaConta() {
     let d = document.getElementById('dia-baba-input'), h = document.getElementById('horario-baba-input'); if (!currentProfile) return;
     if (d) d.value = currentProfile.dia_baba == null ? '' : String(currentProfile.dia_baba); if (h) h.value = currentProfile.horario_baba || '';
 }
+
+// Aba Sorteio: quadros recolhíveis lembram se ficaram abertos ou fechados neste aparelho,
+// e o título mostra um resumo (quantos aguardam, opções escolhidas).
+function atualizarResumosSorteio() {
+    let ag = document.getElementById('total-aguardando');
+    if (ag) { let n = (jogadores || []).filter(j => !j.presente).length; ag.innerText = n ? `${n} jogador${n > 1 ? 'es' : ''}` : 'todos chegaram'; }
+    let op = document.getElementById('resumo-opcoes-sorteio'); if (!op) return;
+    let txt = (id) => { let el = document.getElementById(id); return el && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : ''; };
+    let modo = txt('modo-competicao').replace(/^\S+\s/, '').replace(/\s*\(.*\)$/, '');
+    op.innerText = [modo, txt('modo-sorteio')].filter(Boolean).join(' · ');
+}
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('details.quadro-lembra[id]').forEach(d => {
+        let k = 'baba_quadro_' + d.id; let v = null; try { v = localStorage.getItem(k); } catch (e) {}
+        if (v === 'fechado') d.removeAttribute('open'); else if (v === 'aberto') d.setAttribute('open', '');
+        d.addEventListener('toggle', () => { try { localStorage.setItem(k, d.open ? 'aberto' : 'fechado'); } catch (e) {} });
+    });
+    ['modo-competicao', 'modo-sorteio'].forEach(id => { let el = document.getElementById(id); if (el) el.addEventListener('change', atualizarResumosSorteio); });
+    atualizarResumosSorteio();
+});

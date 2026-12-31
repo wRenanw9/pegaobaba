@@ -139,23 +139,27 @@
 
         <!-- ABA 2: SORTEIO -->
         <div id="view-sorteio" class="page-view organizer-only active">
-            <details class="card hidden-public lista-presenca-card" id="card-lista-presenca" open>
+            <details class="card hidden-public lista-presenca-card quadro-lembra" id="card-lista-presenca" open>
                 <summary><span id="titulo-lista-presenca">📋 Lista do próximo baba</span><span id="resumo-lista-presenca" class="resumo-lista"></span></summary>
                 <div id="lista-presenca-conteudo"><p class="rank-vazio">Carregando...</p></div>
             </details>
-            <div class="card hidden-public" style="border: 2px dashed var(--border); background: var(--white);">
-                <h2 style="color: var(--text-muted);">Aguardando Chegada</h2>
+            <details class="card hidden-public lista-presenca-card quadro-lembra" id="card-aguardando" open style="border: 2px dashed var(--border); background: var(--white);">
+                <summary><span>⏳ Aguardando Chegada</span><span id="total-aguardando" class="resumo-lista"></span></summary>
                 <button class="btn-limpar" onclick="marcarTodosPresentes()" style="display: block; width:100%; margin-bottom:15px; color: var(--dark); border-color: var(--border);">✅ Todos Chegaram</button>
                 <div class="busca-container"><input type="text" id="busca-jogador-sorteio" placeholder="🔍 Buscar jogador..." onkeyup="filtrarSorteioAusentes()"></div>
                 <div id="lista-aguardando"></div>
-            </div>
+            </details>
 
-            <div class="card hidden-public" style="border: 2px solid var(--primary); background: var(--light);">
-                <h2>Prontos pro Jogo (<span id="total-presentes">0</span>)</h2>
+            <details class="card hidden-public lista-presenca-card quadro-lembra" id="card-prontos" open style="border: 2px solid var(--primary); background: var(--light);">
+                <summary><span>✅ Prontos pro Jogo</span><span class="resumo-lista"><span id="total-presentes">0</span> jogadores</span></summary>
                 <button class="btn-limpar" onclick="zerarPresencas()" id="btn-zerar" style="display: block; width:100%; margin-bottom:15px;">🔄 Iniciar Nova Rodada (Zerar Tudo)</button>
                 <div id="lista-presentes"></div>
-                <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 20px;">
-                    
+            </details>
+
+            <details class="card hidden-public lista-presenca-card quadro-lembra" id="card-opcoes-sorteio" open>
+                <summary><span>⚙️ Opções do Sorteio</span><span id="resumo-opcoes-sorteio" class="resumo-lista"></span></summary>
+                <div>
+
                     <div style="margin-bottom: 15px; background: var(--white); padding: 12px; border-radius: 8px; border: 2px solid var(--border);">
                         <label style="font-weight: 800; color: var(--dark); display: block; margin-bottom: 8px;">🎮 Formato da Competição:</label>
                         <select id="modo-competicao" onchange="document.getElementById('opcao-terceiro-lugar').style.display = this.value === 'torneio' ? 'flex' : 'none'; document.getElementById('btn-gerar-equipes').innerText = this.value === 'bavi' ? '⚔️ Montar Times do BAVI' : '🎲 Gerar Equipes'" style="margin-bottom: 0; width: 100%; font-weight: 700; color: var(--primary);">
@@ -209,8 +213,8 @@
                         </label>
                     </div>
                 </div>
-                <button id="btn-gerar-equipes" onclick="iniciarSorteioComSuspense()" style="background: var(--accent-dark); margin-top: 15px; font-size:16px; padding:16px;">🎲 Gerar Equipes</button>
-            </div>
+            </details>
+            <button id="btn-gerar-equipes" class="hidden-public" onclick="iniciarSorteioComSuspense()" style="background: var(--accent-dark); margin: 0 0 15px; font-size:16px; padding:16px;">🎲 Gerar Equipes</button>
 
             <div id="resultado" class="team-container"></div>
             <div id="box-codigo-gerado-sorteio" class="codigo-gerado-box hidden-public" style="display:none; margin-top: 20px;"></div>
