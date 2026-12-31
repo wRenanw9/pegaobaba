@@ -400,3 +400,14 @@ body, :root[data-theme] body { background-color: var(--black); }
 .selo-jog.conv { background: rgba(155, 123, 224, 0.18); border: 1px solid rgba(155, 123, 224, 0.5); color: #C8B6F2; }
 .selo-jog.saiu { background: #1E1E20; border: 1px solid #3A3A3D; color: var(--text-muted); }
 .rank-sep { width: 1px; background: var(--border); margin: 2px 4px; }
+
+/* ===== Tela inicial: ADM / Jogador ===== */
+.auth-escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 24px; }
+.btn-acesso { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 10px 20px; background: #141415; color: var(--dark); border: 1px solid var(--linha-ouro); border-radius: 8px; }
+.btn-acesso:hover, .btn-acesso:focus-visible { border-color: var(--gold); background: #1A1A1C; }
+.btn-acesso-ic { font-size: 34px; line-height: 1; margin-bottom: 6px; }
+.btn-acesso b { font-family: var(--f-display); font-size: 32px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; line-height: 1; background: var(--metal); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.btn-acesso small { font-size: 12px; color: var(--text-muted); font-weight: 500; letter-spacing: 0; }
+.auth-caixa { position: relative; padding-top: 44px; }
+.auth-voltar { position: absolute; top: 12px; left: 12px; width: auto; padding: 4px 10px; background: transparent !important; color: var(--text-muted) !important; border: 1px solid #333336; font-size: 12px; font-weight: 600; }
+.auth-caixa form { margin: 0; }

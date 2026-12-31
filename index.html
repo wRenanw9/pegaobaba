@@ -25,27 +25,38 @@
             <img src="icone.svg" alt="Ícone Pega o Baba" style="width: 70px; height: 70px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 5px;">
         </div>
         <h1 style="margin-top: 10px;">Pega o Baba</h1>
-        <p class="subtitle">Plataforma Profissional de Gestão</p>
+        <p class="subtitle">Gestão do seu baba</p>
         
-        <div class="card">
-            <h2 style="margin-bottom: 15px;">Acesso do Organizador</h2>
-            <label for="auth-email" class="sr-only">E-mail</label>
-            <input type="email" id="auth-email" placeholder="Seu E-mail Profissional">
-            <label for="auth-password" class="sr-only">Senha</label>
-            <input type="password" id="auth-password" placeholder="Sua Senha Segura">
-            
-            <button onclick="fazerLogin()" style="margin-bottom: 5px; box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);">Entrar no Painel</button>
+        <!-- Escolha do acesso: ADM ou Jogador -->
+        <div id="auth-escolha" class="auth-escolha">
+            <button type="button" class="btn-acesso" onclick="escolherAcesso('adm')"><span class="btn-acesso-ic">🛡️</span><b>ADM</b><small>Organizador do baba</small></button>
+            <button type="button" class="btn-acesso" onclick="escolherAcesso('jogador')"><span class="btn-acesso-ic">⚽</span><b>Jogador</b><small>Acompanhar pelo código</small></button>
+        </div>
+
+        <div id="auth-adm" class="card auth-caixa" style="display:none;">
+            <button type="button" class="auth-voltar" onclick="escolherAcesso(null)">← Voltar</button>
+            <h2 style="margin-bottom: 15px;">Acesso do ADM</h2>
+            <form onsubmit="event.preventDefault(); fazerLogin();">
+                <label for="auth-email" class="sr-only">E-mail</label>
+                <input type="email" id="auth-email" placeholder="E-mail" autocomplete="username">
+                <label for="auth-password" class="sr-only">Senha</label>
+                <input type="password" id="auth-password" placeholder="Senha" autocomplete="current-password">
+                <button type="submit" style="margin-bottom: 5px;">Entrar</button>
+            </form>
             <div class="auth-divider">OU</div>
-            <button onclick="criarConta()" style="background: var(--white); color: var(--dark); border: 1px solid var(--border);">Criar Nova Conta</button>
+            <button type="button" onclick="criarConta()" style="background: transparent; color: var(--dark); border: 1px solid #3A3A3D;">Criar Nova Conta</button>
             <div id="auth-msg" style="margin-top: 15px; font-size: 14px; text-align: center;"></div>
         </div>
 
-        <div class="card" style="background: var(--light); border-color: var(--primary);">
-            <h2 style="color: var(--primary);">Sou Jogador</h2>
-            <p style="font-size: 13px; color: var(--text-muted); text-align: center; margin-top:-10px;">Acompanhe a resenha ao vivo</p>
-            <label for="codigo-baba-input" class="sr-only">Código do Baba</label>
-<input type="text" id="codigo-baba-input" placeholder="Digite o Código do Baba" style="text-align: center; font-weight: bold; text-transform: uppercase;">
-            <button onclick="acessarModoPublico()" style="background: var(--accent-dark);">Ver Súmula e Painel</button>
+        <div id="auth-jogador" class="card auth-caixa" style="display:none;">
+            <button type="button" class="auth-voltar" onclick="escolherAcesso(null)">← Voltar</button>
+            <h2 style="margin-bottom: 6px;">Sou Jogador</h2>
+            <p style="font-size: 13px; color: var(--text-muted); text-align: center; margin: 0 0 14px;">Digite o código que o organizador mandou</p>
+            <form onsubmit="event.preventDefault(); acessarModoPublico();">
+                <label for="codigo-baba-input" class="sr-only">Código do Baba</label>
+                <input type="text" id="codigo-baba-input" placeholder="CÓDIGO DO BABA" autocomplete="off" autocapitalize="characters" style="text-align: center; font-weight: bold; text-transform: uppercase; letter-spacing: .15em;">
+                <button type="submit">Ver Súmula e Ranking</button>
+            </form>
         </div>
 
         <div class="dev-signature">

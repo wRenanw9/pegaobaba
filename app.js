@@ -257,6 +257,12 @@ function mostrarApp() {
     }
 }
 
+// Tela inicial: dois botões (ADM / Jogador); o escolhido abre a caixa de acesso.
+function escolherAcesso(qual) {
+    let esc = document.getElementById('auth-escolha'), adm = document.getElementById('auth-adm'), jog = document.getElementById('auth-jogador'); if (!esc) return;
+    esc.style.display = qual ? 'none' : ''; if (adm) adm.style.display = qual === 'adm' ? 'block' : 'none'; if (jog) jog.style.display = qual === 'jogador' ? 'block' : 'none';
+    let campo = document.getElementById(qual === 'adm' ? 'auth-email' : 'codigo-baba-input'); if (qual && campo) setTimeout(() => campo.focus(), 50);
+}
 function mostrarLogin() { document.body.classList.remove('is-master-admin'); let authC = document.getElementById('auth-container'); if(authC) authC.style.display = 'block'; let appC = document.getElementById('app-container'); if(appC) appC.style.display = 'none'; }
 async function salvarNomeBaba() { if (!currentUser) return; let novoNome = document.getElementById('nome-baba-input').value.trim(); const { error } = await db.from('profiles').update({ nome_baba: novoNome }).eq('id', currentUser.id); if (error) alert("Erro ao salvar nome: " + error.message); else { alert("✅ Nome do Baba atualizado com sucesso!"); let title = document.getElementById('top-bar-title'); if(title) title.innerText = escapeHTML(novoNome) || "Pega o Baba"; if(currentProfile) currentProfile.nome_baba = novoNome; } }
 async function salvarJogadoresPorTime() { if (!currentUser) return; let qtd = parseInt(document.getElementById('jogadores-por-time-input').value) || 7; if (qtd < 3 || qtd > 15) return alert("Insira um número válido entre 3 e 15."); const { error } = await db.from('profiles').update({ jogadores_por_time: qtd }).eq('id', currentUser.id); if (error) alert("Erro ao salvar tamanho das equipes: " + error.message); else { alert("✅ Tamanho das equipes atualizado!"); if(currentProfile) currentProfile.jogadores_por_time = qtd; } }
