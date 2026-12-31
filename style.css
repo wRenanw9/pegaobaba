@@ -626,3 +626,14 @@ body, :root[data-theme] body { background-color: var(--black); }
 .cob-nova { display: grid; grid-template-columns: 1fr 90px; gap: 6px; margin-top: 10px; }
 .cob-nova button { grid-column: 1 / -1; }
 .ficha-bloqueado { border-color: var(--danger); background: rgba(220,53,69,.1); }
+
+/* Página do jogador (ADM): abas Dados / Financeiro */
+.ficha-abas { display: flex; gap: 6px; margin: 12px 0 14px; }
+.ficha-abas .pp-aba { flex: 1; }
+.ficha-ponto { color: var(--danger); font-size: 10px; vertical-align: middle; }
+.ficha-fin-resumo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.ficha-fin-resumo > div { border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.ficha-fin-resumo small { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+.ficha-fin-resumo b { font-size: 18px; }
+.ficha-fin-resumo .pend b { color: var(--danger); } .ficha-fin-resumo .ok b { color: #4cc66a; }
+button.pag-mes { cursor: pointer; font: inherit; color: inherit; background: #1A1A1C; width: auto; }

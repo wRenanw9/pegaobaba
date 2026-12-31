@@ -462,8 +462,8 @@ async function marcarPresenca(indexArray) { if (typeof estaBloqueado === 'functi
 async function marcarTodosPresentes() { let convidadosPendentes = 0; let countAdicionados = 0; let agora = Date.now(); let bloqueadosFora = []; jogadores.forEach((j) => { if (!j.presente && !j.afastado && typeof estaBloqueado === 'function' && estaBloqueado(j)) { bloqueadosFora.push(j.nome); return; } if (!j.presente && !j.afastado) { if (j.tipo === 'Convidado' && !j.pagou) convidadosPendentes++; else { j.presente = true; j.ordemChegada = agora++; countAdicionados++; } } }); if (countAdicionados > 0) { salvarEstadoLocal(); atualizarListas(); } if (bloqueadosFora.length) await customAlert("🔒 Bloqueados", `Ficaram de fora por cobrança pendente: <strong>${escapeHTML(bloqueadosFora.join(', '))}</strong>.<br><br>Para deixar jogar, toque no nome na lista de chegada e libere.`, "Entendi", "var(--warning)"); if (convidadosPendentes > 0) await customAlert("Aviso", `<strong>${convidadosPendentes} convidado(s)</strong> não adicionados pois precisam pagar a diária primeiro.`, "Entendi", "var(--warning)"); else if (countAdicionados === 0) await customAlert("Elenco Completo", "Todos os jogadores do elenco já estão prontos pro jogo!", "OK", "var(--primary)"); }
 // Retirar da lista não desfaz o pagamento: a diária de quem foi embora mais cedo continua no caixa.
 function desmarcarPresenca(indexArray) { jogadores[indexArray].presente = false; jogadores[indexArray].ordemChegada = 0; salvarEstadoLocal(); atualizarListas(); atualizarFinanceiro(); }
-async function alternarMensalidade(idNuvem, indexArray) {
-    const j = jogadores[indexArray]; const mesKey = mesLocal();
+async function alternarMensalidade(idNuvem, indexArray, mesEscolhido) {
+    const j = jogadores[indexArray]; const mesKey = mesEscolhido || mesLocal();
     if (!j.pagamentos_json) j.pagamentos_json = {}; let valorAntes = j.pagamentos_json[mesKey];
     if (j.pagamentos_json[mesKey]) { delete j.pagamentos_json[mesKey]; }
     else { let valorPagoAgora = valorMensalidadeDe(j); j.pagamentos_json[mesKey] = valorPagoAgora || true; }

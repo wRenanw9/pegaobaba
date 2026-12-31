@@ -15,7 +15,7 @@ function fecharFormElenco() {
 }
 
 function abrirFichaJogador(id) {
-    window.fichaId = id; if (!renderizarFichaJogador()) return;
+    if (window.fichaId !== id) window.fichaAba = 'dados'; window.fichaId = id; if (!renderizarFichaJogador()) return;
     let m = document.getElementById('modal-ficha-jogador'); if (m) { m.style.display = 'flex'; m.scrollTop = 0; }
 }
 function fecharFichaJogador() { let m = document.getElementById('modal-ficha-jogador'); if (m) m.style.display = 'none'; window.fichaId = null; }
@@ -35,6 +35,8 @@ function renderizarFichaJogador() {
     if (pago && !ehMensal) { let d = typeof diariaDoConvidado === 'function' ? diariaDoConvidado(j) : null; valorPagoAgora = d ? Number(d.valor) || 0 : null; }
 
     let bloqueado = typeof estaBloqueado === 'function' && estaBloqueado(j);
+    let aba = window.fichaAba === 'financeiro' ? 'financeiro' : 'dados';
+    let fin = resumoFinanceiroFicha(j, padrao);
     box.innerHTML = `${bloqueado ? '<div class="ficha-afastado ficha-bloqueado">🔒 <b>Bloqueado</b> · tem cobrança pendente. Não confirma presença nem entra no sorteio até pagar ou você liberar.</div>' : ''}${j.afastado ? '<div class="ficha-afastado">⏸️ <b>Afastado</b> · fora das listas, da presença e do sorteio. Histórico, código e pagamentos ficam guardados.</div>' : ''}
         <div class="ficha-topo">
             <div class="ficha-foto-linha">
@@ -45,6 +47,15 @@ function renderizarFichaJogador() {
             <div class="ficha-tags"><span class="selo-jog ${ehMensal ? '' : 'conv'}">${escapeHTML(j.tipo)}</span>${j.posicao ? `<span class="badge">${escapeHTML(j.posicao)}</span>` : ''}${socio ? `<span class="ficha-socio">convidado de <strong>${escapeHTML(socio.nome)}</strong></span>` : ''}</div>
         </div>
 
+        <div class="ficha-abas">
+            <button type="button" class="pp-aba${aba === 'dados' ? ' ativo' : ''}" onclick="mudarAbaFicha('dados')">👤 Dados</button>
+            <button type="button" class="pp-aba${aba === 'financeiro' ? ' ativo' : ''}" onclick="mudarAbaFicha('financeiro')">💰 Financeiro${fin.aberto > 0 ? ' <span class="ficha-ponto">●</span>' : ''}</button>
+        </div>
+        <div class="ficha-painel" style="${aba === 'financeiro' ? '' : 'display:none;'}">
+        <div class="ficha-fin-resumo">
+            <div class="${fin.aberto > 0 ? 'pend' : 'ok'}"><small>Em aberto</small><b>${moeda(fin.aberto)}</b></div>
+            <div class="ok"><small>Pago em ${fin.ano}</small><b>${moeda(fin.pagoAno)}</b></div>
+        </div>
         <p class="kicker-perfil">💰 ${ehMensal ? 'Mensalidade de ' + nomeMes : 'Diária de hoje'}</p>
         <button type="button" class="ficha-pag ${pago ? 'ok' : 'pend'}" onclick="fichaAlternarPagamento()">${pago ? '✅ Pago' : '⚠️ Pendente'}${pago && valorPagoAgora !== null ? ' · ' + moeda(valorPagoAgora) : ''} <small>· toque para ${pago ? 'desfazer' : 'marcar como pago'}</small></button>
         ${pago && valorPagoAgora !== null ? `<button type="button" class="btn-small btn-acao-outline ficha-mudar-pago" onclick="fichaMudarValorPago()">✏️ Mudar o valor ${ehMensal ? 'deste mês' : 'desta diária'}</button>` : ''}
@@ -56,7 +67,11 @@ function renderizarFichaJogador() {
         </div>
         <p class="pres-dica" style="margin-top:2px;">${combinado !== null ? `Paga <b>${moeda(combinado)}</b> (combinado). Apague o valor para voltar ao padrão.` : 'Em branco = valor padrão do baba. Use para desconto ou preço diferente.'}</p>
 
+        ${fin.mesesHtml}
         ${typeof htmlCobrancasFicha === 'function' ? htmlCobrancasFicha(j) : ''}
+        ${fin.convidadosHtml}
+        </div>
+        <div class="ficha-painel" style="${aba === 'dados' ? '' : 'display:none;'}">
         <p class="kicker-perfil">✏️ Dados do jogador</p>
         <div class="ficha-form">
             <label>Nome<input type="text" id="ficha-nome" value="${escapeHTML(j.nome)}" maxlength="40" autocomplete="off"></label>
@@ -72,8 +87,51 @@ function renderizarFichaJogador() {
             ${temCarta ? `<button type="button" class="btn-acao-outline" onclick="verCartaDaFicha(this)">📊 Ver carta e números</button>` : ''}
             <button type="button" class="btn-acao-outline" onclick="alternarAfastado(this)">${j.afastado ? '↩️ Reativar no baba' : '⏸️ Afastar do baba'}</button>
             <button type="button" class="btn-acao-outline ficha-excluir" onclick="excluirPelaFicha()">🗑️ Excluir do elenco</button>
+        </div>
         </div>`;
     return true;
+}
+
+function mudarAbaFicha(aba) { window.fichaAba = aba; renderizarFichaJogador(); }
+
+// Tudo o que o jogador deve ou já pagou no ano: mensalidades mês a mês, cobranças avulsas e diárias dos convidados dele.
+function resumoFinanceiroFicha(j, padrao) {
+    let hoje = new Date(); let ano = hoje.getFullYear(); let mesHoje = hoje.getMonth(); let ehMensal = j.tipo === 'Mensalista';
+    let pag = j.pagamentos_json || {}; let aberto = 0, pagoAno = 0, mesesHtml = '', convidadosHtml = '';
+    if (ehMensal) {
+        let desde = j.created_at ? new Date(j.created_at) : null; let mesIni = (desde && !isNaN(desde) && desde.getFullYear() === ano) ? desde.getMonth() : 0;
+        let limite = j.afastado && j.afastado_em ? String(j.afastado_em).substring(0, 7) : null;
+        let mensal = valorMensalidadeDe(j) || padrao || 0; let cel = '', pend = 0;
+        for (let m = mesIni; m <= mesHoje; m++) {
+            let k = `${ano}-${String(m + 1).padStart(2, '0')}`; let v = pag[k]; let ok = !!v;
+            if (!ok && limite && k > limite) continue;
+            let valor = ok ? (typeof v === 'number' ? v : (padrao || mensal)) : mensal;
+            if (ok) pagoAno += valor; else { aberto += mensal; pend++; }
+            let nome = new Date(ano, m, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+            cel += `<button type="button" class="pag-mes ${ok ? 'ok' : 'pend'}" onclick="fichaAlternarMes('${k}')" title="Toque para ${ok ? 'desfazer' : 'marcar como pago'}"><b>${nome}</b><span>${ok ? moeda(valor) : 'Pendente'}</span></button>`;
+        }
+        mesesHtml = `<p class="kicker-perfil">📅 Mensalidades de ${ano}${pend ? ` · <span class="txt-pend">${pend} pendente${pend > 1 ? 's' : ''}</span>` : ''}</p>
+            <div class="pag-meses">${cel || '<p class="rank-vazio">Nenhum mês ainda.</p>'}</div><p class="pres-dica" style="margin-top:4px;">Toque num mês para marcar como pago ou desfazer.</p>`;
+    } else {
+        let d = typeof diariaDoConvidado === 'function' ? diariaDoConvidado(j) : null; if (d) pagoAno += Number(d.valor) || 0;
+    }
+    (typeof cobrancasDe === 'function' ? cobrancasDe(j) : []).forEach(c => {
+        if (!c.pago) aberto += Number(c.valor) || 0; else if (String(c.pago_em || c.data || '').startsWith(String(ano))) pagoAno += Number(c.valor) || 0;
+    });
+    // diárias dos convidados que ele levou (já pagas, estão no caixa com o nome dele como responsável)
+    let diarias = (window.despesasMensaisGlobais || []).filter(c => (c.operacao || 'saida') === 'entrada' && c.categoria === 'diaria' && c.responsavel_id === j.id && String(c.data || '').startsWith(String(ano)));
+    if (diarias.length) {
+        let tot = diarias.reduce((t, c) => t + (Number(c.valor) || 0), 0); pagoAno += tot;
+        convidadosHtml = `<p class="kicker-perfil" style="margin-top:14px;">👥 Diárias dos convidados dele · ${moeda(tot)}</p>
+            <div class="pag-box">${diarias.slice().sort((a, b) => String(b.data).localeCompare(String(a.data))).map(c => `<div class="pag-linha">${String(c.data || '').substring(0, 10).split('-').reverse().join('/')} · ${escapeHTML(c.jogador_nome || (c.desc || '').replace(/^Diária de convidado - /, ''))}: <b class="txt-ok">Pago ${moeda(c.valor)}</b></div>`).join('')}</div>`;
+    }
+    return { ano, aberto, pagoAno, mesesHtml, convidadosHtml };
+}
+async function fichaAlternarMes(k) {
+    let idx = jogadores.findIndex(x => x.id === window.fichaId); if (idx === -1) return; let j = jogadores[idx];
+    let pago = !!(j.pagamentos_json || {})[k]; let [a, m] = k.split('-').map(Number); let nome = new Date(a, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
+    if (pago && !await customConfirm('Desfazer pagamento', `Marcar ${nome} de <strong>${escapeHTML(j.nome)}</strong> como pendente?`, 'Desfazer', 'Cancelar', 'var(--warning)')) return;
+    await alternarMensalidade(j.id, idx, k); renderizarFichaJogador();
 }
 
 async function fichaAlternarPagamento() {
