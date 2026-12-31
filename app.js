@@ -75,7 +75,10 @@ window.onload = async function() {
         if(typeof supabaseUrl === 'undefined' || typeof supabaseKey === 'undefined') { alert("Erro crítico: config.js ausente."); return; }
         db = window.supabase.createClient(supabaseUrl, supabaseKey);
         const params = new URLSearchParams(window.location.search); const code = params.get('code') || params.get('jogador');
-        if (!code) { let meu = null; try { meu = localStorage.getItem('baba_meu_codigo'); } catch(e) {} if (meu) { let inp = document.getElementById('codigo-baba-input'); if (inp) inp.value = meu; } }
+        if (!code) { let meu = null; try { meu = localStorage.getItem('baba_meu_codigo'); } catch(e) {} if (meu) { let inp = document.getElementById('codigo-baba-input'); if (inp) inp.value = meu;
+            // Jogador que já entrou com o código pessoal neste aparelho: abre direto o perfil (se não houver ADM logado).
+            let sessao = null; try { ({ data: { session: sessao } } = await db.auth.getSession()); } catch(e) {}
+            if (!sessao && typeof abrirPerfilPessoal === 'function' && await abrirPerfilPessoal(meu)) return; } }
         if(code) { document.getElementById('codigo-baba-input').value = code; acessarModoPublico(); } 
         else { carregarEstadoCompleto(); if(checarReset24h()) limparEstadoRodada(); verificarSessao(); restaurarEstadoCronometro(); }
         
