@@ -1727,7 +1727,7 @@ function atualizarListaJogosDaRodada() {
     window.jogosDaRodada.forEach((j, originalIndex) => {
         if (j.tipo === 'modo') return;
         let btnExcluirHtml = (window.partidaSalva || window.isModoPublico) ? '' : `<button class="btn-excluir-mini" onclick="removerJogo(${originalIndex})">X</button>`;
-        let btnCartaoHtml = (window.isModoPublico || j.tipo === 'ajuste') ? '' : `<button type="button" class="btn-cartao-hist" onclick="abrirCartaoHistorico(${originalIndex})">🟨 Cartão</button>`;
+        let btnCartaoHtml = (window.isModoPublico || j.tipo === 'ajuste') ? '' : `<button type="button" class="btn-cartao-hist" onclick="abrirCartaoHistorico(${originalIndex})">✏️ Editar</button>`;
         
         if (j.tipo === 'ajuste') {
             let sinal = j.gols > 0 ? '+' : '';
