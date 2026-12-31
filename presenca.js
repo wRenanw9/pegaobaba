@@ -48,7 +48,7 @@ function renderizarListaPresenca() {
     const sig = (p) => p ? `<span class="badge">${escapeHTML((SIGLA_POS && SIGLA_POS[p]) || p)}</span>` : '';
     let nomesElenco = new Set((jogadores || []).map(j => j.nome.trim().toLowerCase()));
     const opPos = (v) => ['Goleiro', 'Zagueiro', 'Lateral', 'Meia', 'Atacante'].map(p => `<option value="${p}"${p === v ? ' selected' : ''}>${p}</option>`).join('');
-    const opNivel = '<option value="">Nota…</option>' + [['6', 'Fora de Série (6)'], ['5', 'Craque (5)'], ['4', 'Bom (4)'], ['3', 'Médio (3)'], ['2', 'Iniciante (2)'], ['1', 'Perna (1)']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    const opNivel = (v) => '<option value="">Nota…</option>' + NOTAS_LISTA.map(([n, t]) => `<option value="${n}"${String(v || '') === n ? ' selected' : ''}>${t}</option>`).join('');
     let pendentes = 0;
     let itens = m.vao.map((l, i) => `<li><span class="lp-nome">${escapeHTML(l.nome)}</span> ${sig(l.posicao)}
         ${l.convidados.map((c, k) => {
@@ -56,11 +56,11 @@ function renderizarListaPresenca() {
                 <button type="button" class="lp-x" title="Tirar da lista" onclick="removerConvidadoDaLista(${l.id}, ${k})">✕</button></div>`;
             pendentes++; let id = `av-${l.id}-${k}`;
             return `<div class="lp-aval" id="${id}">
-                <div class="lp-aval-tit">↳ Convidado de ${escapeHTML(l.nome)} <small class="txt-pend">· aguardando você</small></div>
+                <div class="lp-aval-tit">↳ Convidado de ${escapeHTML(l.nome)} <small class="txt-pend">· aguardando você</small>${c.nivel ? ` <small>· nota do sócio: <strong>${escapeHTML(String(c.nivel))}</strong></small>` : ''}</div>
                 <div class="lp-aval-campos">
                     <input type="text" id="${id}-nome" value="${escapeHTML(c.nome)}" maxlength="40" aria-label="Nome do convidado">
                     <select id="${id}-pos" aria-label="Posição">${opPos(c.posicao || 'Meia')}</select>
-                    <select id="${id}-nivel" aria-label="Nota">${opNivel}</select>
+                    <select id="${id}-nivel" aria-label="Nota">${opNivel(c.nivel)}</select>
                 </div>
                 <div class="lp-aval-botoes">
                     <button type="button" class="btn-small btn-vou" onclick="aprovarConvidado(${l.id}, ${k}, this)">✔ Aprovar</button>
@@ -124,7 +124,7 @@ async function aprovarConvidado(idConf, k, btn) {
     // se o ADM corrigiu nome/posição, a lista do baba passa a mostrar o nome certo
     let c = l.convidados[k];
     if (c && (c.nome !== nome || c.posicao !== posicao)) {
-        let nova = l.convidados.map((x, i) => i === k ? { nome, posicao } : x);
+        let nova = l.convidados.map((x, i) => i === k ? { ...x, nome, posicao } : x);
         const { error: e2 } = await db.from('confirmacoes').update({ convidados: nova }).eq('id', idConf); if (!e2) l.convidados = nova;
     }
     (data || []).forEach(j => jogadores.push({ ...j, presente: false, ordemChegada: 0, pagou: false, pagamentos_json: {} }));

@@ -287,6 +287,7 @@ function renderizarFinanceiroPessoal() { let el = document.getElementById('pp-fi
 
 // ---------- presença no próximo baba (perfil pessoal) ----------
 const POSICOES_LISTA = ['Goleiro', 'Zagueiro', 'Lateral', 'Meia', 'Atacante'];
+const NOTAS_LISTA = [['6', 'Fora de Série (6)'], ['5', 'Craque (5)'], ['4', 'Bom (4)'], ['3', 'Médio (3)'], ['2', 'Iniciante (2)'], ['1', 'Perna (1)']];
 function dataBabaTexto(pr) {
     if (!pr || !pr.data) return ''; let d = new Date(String(pr.data).slice(0, 10) + 'T12:00:00');
     let t = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }); return t.charAt(0).toUpperCase() + t.slice(1) + (pr.horario ? ' · ' + pr.horario : '');
@@ -296,23 +297,24 @@ function renderizarPresencaPessoal() {
     let html = '<p class="kicker-perfil">📅 Próximo baba</p>';
     if (j.tipo !== 'Mensalista') { el.innerHTML = html + '<p class="rank-vazio">A confirmação pelo app é para os mensalistas. Fale com o sócio que te convidou.</p>'; return; }
     if (!pr || !pr.data) { el.innerHTML = html + '<p class="rank-vazio">O organizador ainda não definiu o dia do baba.</p>'; return; }
-    if (!window.convidadosEdit) window.convidadosEdit = (rankParse(pr.convidados) || []).map(c => ({ nome: c.nome, posicao: c.posicao || '' }));
+    if (!window.convidadosEdit) window.convidadosEdit = (rankParse(pr.convidados) || []).map(c => ({ nome: c.nome, posicao: c.posicao || '', nivel: c.nivel ? String(c.nivel) : '' }));
     let status = pr.vai === true ? '<div class="pag-resumo ok">✅ Você confirmou presença</div>' : pr.vai === false ? '<div class="pag-resumo pend">❌ Você avisou que não vai</div>' : '<div class="pag-resumo">Você ainda não respondeu</div>';
     let conv = window.convidadosEdit.map((c, i) => `<div class="conv-linha"><input type="text" maxlength="40" placeholder="Nome do convidado" value="${escapeHTML(c.nome)}" oninput="window.convidadosEdit[${i}].nome=this.value">
         <select onchange="window.convidadosEdit[${i}].posicao=this.value"><option value="">Posição</option>${POSICOES_LISTA.map(p => `<option ${c.posicao === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+        <select onchange="window.convidadosEdit[${i}].nivel=this.value" aria-label="Nota do convidado"><option value="">Nota</option>${NOTAS_LISTA.map(([v, t]) => `<option value="${v}" ${c.nivel === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <button type="button" class="btn-small btn-acao-outline" onclick="window.convidadosEdit.splice(${i},1); renderizarPresencaPessoal()" aria-label="Remover">✕</button></div>`).join('');
     let confirmados = rankParse(pr.confirmados) || []; let totConv = confirmados.reduce((t, c) => t + (c.convidados || 0), 0);
     html += `<div class="pres-data">${escapeHTML(dataBabaTexto(pr))}</div>${status}
         <p class="kicker-perfil" style="margin-top:14px;">👥 Seus convidados <span class="selo-jog saiu">a diária fica com você</span></p>
         ${conv || '<p class="rank-vazio" style="margin:6px 0;">Nenhum convidado.</p>'}
-        ${window.convidadosEdit.length < 5 ? `<button type="button" class="btn-acao-outline" style="margin:6px 0 4px;" onclick="window.convidadosEdit.push({nome:'',posicao:''}); renderizarPresencaPessoal()">➕ Adicionar convidado</button>` : ''}
+        ${window.convidadosEdit.length < 5 ? `<button type="button" class="btn-acao-outline" style="margin:6px 0 4px;" onclick="window.convidadosEdit.push({nome:'',posicao:'',nivel:''}); renderizarPresencaPessoal()">➕ Adicionar convidado</button>` : ''}
         <div class="pres-botoes"><button type="button" class="btn-vou" onclick="confirmarPresencaPessoal(true)">✅ Vou${window.convidadosEdit.filter(c => c.nome.trim()).length ? ' (com convidados)' : ''}</button><button type="button" class="btn-nao-vou" onclick="confirmarPresencaPessoal(false)">❌ Não vou</button></div>
         <p class="kicker-perfil" style="margin-top:18px;">Confirmados · ${confirmados.length}${totConv ? ' + ' + totConv + ' convidado' + (totConv > 1 ? 's' : '') : ''}</p>
         ${confirmados.length ? `<ol class="lista-confirmados">${confirmados.map(c => `<li>${escapeHTML(c.nome)}${c.convidados ? ` <span class="selo-jog conv">+${c.convidados}</span>` : ''}</li>`).join('')}</ol>` : '<p class="rank-vazio">Ninguém confirmou ainda.</p>'}`;
     el.innerHTML = html;
 }
 async function confirmarPresencaPessoal(vai) {
-    let lista = vai ? (window.convidadosEdit || []).filter(c => c.nome.trim()).map(c => ({ nome: c.nome.trim(), posicao: c.posicao || '' })) : [];
+    let lista = vai ? (window.convidadosEdit || []).filter(c => c.nome.trim()).map(c => ({ nome: c.nome.trim(), posicao: c.posicao || '', nivel: c.nivel || '' })) : [];
     document.querySelectorAll('.pres-botoes button').forEach(b => b.disabled = true);
     const { error } = await db.rpc('confirmar_presenca', { codigo: window.meuCodigo, vai, convidados: lista });
     if (error) { alert('Não foi possível salvar: ' + (error.message || 'verifique a internet')); document.querySelectorAll('.pres-botoes button').forEach(b => b.disabled = false); return; }

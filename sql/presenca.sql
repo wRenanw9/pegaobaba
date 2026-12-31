@@ -48,10 +48,11 @@ begin
   if jg.tipo is distinct from 'Mensalista' then raise exception 'Só mensalistas confirmam presença pelo app'; end if;
   pb := public._proximo_baba(jg.user_id);
   if pb is null then raise exception 'O organizador ainda não definiu o dia do baba'; end if;
-  -- até 5 convidados, nome com no máximo 40 letras, posição da lista
+  -- até 5 convidados, nome com no máximo 40 letras, posição da lista, nota de 1 a 6 sugerida pelo sócio
   select coalesce(jsonb_agg(jsonb_build_object(
            'nome', left(trim(s.g->>'nome'), 40),
-           'posicao', case when s.g->>'posicao' in ('Goleiro','Zagueiro','Lateral','Meia','Atacante') then s.g->>'posicao' else '' end)), '[]'::jsonb)
+           'posicao', case when s.g->>'posicao' in ('Goleiro','Zagueiro','Lateral','Meia','Atacante') then s.g->>'posicao' else '' end,
+           'nivel', case when s.g->>'nivel' in ('1','2','3','4','5','6') then s.g->>'nivel' else '' end)), '[]'::jsonb)
     into lista
     from (select x.g from jsonb_array_elements(case when confirmar_presenca.vai and jsonb_typeof(confirmar_presenca.convidados) = 'array'
                                                     then confirmar_presenca.convidados else '[]'::jsonb end) as x(g)
