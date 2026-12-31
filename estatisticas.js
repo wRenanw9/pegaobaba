@@ -236,6 +236,7 @@ async function abrirPerfilPessoal(codigo) {
     renderizarRanking(); abrirPerfilJogador(data.jogador.nome); renderizarFinanceiroPessoal(); renderizarPresencaPessoal();
     if (typeof renderizarCampeaoSemana === 'function') renderizarCampeaoSemana('pp-campeao', window.rankEstado.dados.campeao);
     window.perfilPessoalPronto = true;
+    if (typeof iniciarAoVivo === 'function') iniciarAoVivo();
     window.history.replaceState({}, '', window.location.pathname + '?jogador=' + encodeURIComponent(codigo));
     return true;
 }
@@ -281,7 +282,7 @@ function htmlConvidadosDoSocio(p, real) {
 }
 function mudarAbaPessoal(aba) {
     document.querySelectorAll('.pp-aba').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
-    ['perfil', 'baba', 'financeiro', 'presenca'].forEach(a => { let el = document.getElementById('pp-aba-' + a); if (el) el.classList.toggle('active', a === aba); });
+    ['aovivo', 'perfil', 'baba', 'financeiro', 'presenca'].forEach(a => { let el = document.getElementById('pp-aba-' + a); if (el) el.classList.toggle('active', a === aba); });
     window.scrollTo(0, 0);
 }
 function renderizarFinanceiroPessoal() { let el = document.getElementById('pp-financeiro'); if (el) el.innerHTML = htmlMeusPagamentos() || '<p class="rank-vazio">Sem informações de pagamento.</p>'; }
