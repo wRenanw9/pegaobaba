@@ -55,7 +55,7 @@ function vazioStats(nome) { return { nome, gols: 0, assist: 0, babas: 0, craque:
 function resumirBabas(dados) {
     let nomePorId = {}; (dados.jogadores || []).forEach(j => nomePorId[j.id] = j.nome);
     let presPorPartida = {}; (dados.presencas || []).forEach(x => { let n = nomePorId[x.j]; if (!n) return; (presPorPartida[x.p] = presPorPartida[x.p] || new Set()).add(n); });
-    return (dados.partidas || []).map(p => {
+    let lista = (dados.partidas || []).map(p => {
         let jogos = (p.jogos || []).filter(j => j && j.tipo !== 'modo'); let g = {}, a = {}, c = {};
         // Quem esteve no baba sai da escalação gravada na partida (não depende do elenco atual:
         // mensalista excluído e convidado continuam com o histórico).
@@ -67,14 +67,27 @@ function resumirBabas(dados) {
             [...(j.assist_a || []), ...(j.assist_b || [])].forEach(n => { if (n) a[n] = (a[n] || 0) + 1; });
             (j.cartoes || []).forEach(ct => { if (!ct || !ct.nome) return; c[ct.nome] = c[ct.nome] || { amarelo: 0, azul: 0, vermelho: 0 }; if (c[ct.nome][ct.cor] != null) c[ct.nome][ct.cor]++; });
         });
-        let teveJogo = jogos.some(j => j.tipo !== 'ajuste');
+        let teveJogo = jogos.some(j => j.tipo !== 'ajuste'); let finalizado = (presPorPartida[p.id] || new Set()).size > 0;
         Object.keys(g).forEach(n => presentes.add(n)); Object.keys(a).forEach(n => presentes.add(n));
+        return { id: p.id, data: p.data, presentes, info, g, a, c, teveJogo, finalizado };
+    })
+    // Sorteio sem nenhuma partida registrada não conta como baba.
+    .filter(b => b.teveJogo || b.finalizado);
+    // Um baba = um dia: vários sorteios no mesmo dia viram um só (presença conta 1 vez, gols somam).
+    let porDia = {};
+    lista.forEach(b => {
+        let d = new Date(b.data); let k = isNaN(d) ? String(b.id) : `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+        let x = porDia[k]; if (!x) { porDia[k] = { id: b.id, data: b.data, presentes: new Set(b.presentes), info: { ...b.info }, g: { ...b.g }, a: { ...b.a }, c: {} }; x = porDia[k]; Object.entries(b.c).forEach(([n, v]) => x.c[n] = { ...v }); return; }
+        b.presentes.forEach(n => x.presentes.add(n)); Object.assign(x.info, b.info);
+        Object.entries(b.g).forEach(([n, v]) => x.g[n] = (x.g[n] || 0) + v); Object.entries(b.a).forEach(([n, v]) => x.a[n] = (x.a[n] || 0) + v);
+        Object.entries(b.c).forEach(([n, v]) => { let t = x.c[n] = x.c[n] || { amarelo: 0, azul: 0, vermelho: 0 }; t.amarelo += v.amarelo; t.azul += v.azul; t.vermelho += v.vermelho; });
+    });
+    return Object.values(porDia).map(x => {
         // Craque automático: mais gols + assistências no dia (desempate: mais gols). Empate total = todos.
         let craques = []; let melhor = 0, melhorG = 0;
-        presentes.forEach(n => { let ga = (g[n] || 0) + (a[n] || 0); if (ga > melhor || (ga === melhor && (g[n] || 0) > melhorG)) { melhor = ga; melhorG = g[n] || 0; craques = [n]; } else if (ga === melhor && (g[n] || 0) === melhorG && ga > 0) craques.push(n); });
-        if (melhor === 0) craques = [];
-        return { id: p.id, data: p.data, presentes, info, g, a, c, craques, teveJogo };
-    }).filter(b => b.teveJogo || b.presentes.size > 0);
+        x.presentes.forEach(n => { let ga = (x.g[n] || 0) + (x.a[n] || 0), gg = x.g[n] || 0; if (ga > melhor || (ga === melhor && gg > melhorG)) { melhor = ga; melhorG = gg; craques = [n]; } else if (ga === melhor && gg === melhorG && ga > 0) craques.push(n); });
+        x.craques = melhor > 0 ? craques : []; return x;
+    });
 }
 
 function montarEstatisticas(babas, periodo) {
