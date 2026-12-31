@@ -267,18 +267,19 @@ function htmlMeusPagamentos() {
 }
 // Diárias dos convidados que o sócio levou (responsabilidade dele): pago se o caixa tem a diária do convidado.
 function htmlConvidadosDoSocio(p, real) {
+    // só convidados aprovados pelo ADM, cada um com o valor de diária definido na aprovação (ou o padrão)
     let levados = (rankParse(p.convidados_levados) || []).filter(x => x && x.nome); if (!levados.length) return '';
+    let padrao = Number(p.valor_diaria) || 0; const valorDe = (c) => (c.valor !== null && c.valor !== undefined && c.valor !== '' && !isNaN(Number(c.valor))) ? Number(c.valor) : padrao;
     let pagas = (rankParse(p.diarias_convidados) || []).map(x => ({ ...x, usada: false }));
     const dia = (s) => { let d = new Date(String(s).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? null : d; };
-    let pend = 0, linhas = '';
+    let pend = 0, totPend = 0, linhas = '';
     levados.slice().reverse().forEach(c => {
         let d0 = dia(c.data); let achou = pagas.find(x => !x.usada && (x.nome || '').trim().toLowerCase() === c.nome.trim().toLowerCase() && dia(x.data) && d0 && (dia(x.data) - d0) >= 0 && (dia(x.data) - d0) <= 2 * 86400000);
-        if (achou) achou.usada = true; else pend++;
-        linhas += `<div class="pag-linha">${d0 ? d0.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : ''} · ${escapeHTML(c.nome)}: <b class="${achou ? 'txt-ok' : 'txt-pend'}">${achou ? 'Pago' + (achou.valor ? ' ' + real(achou.valor) : '') : 'Pendente'}</b></div>`;
+        if (achou) achou.usada = true; else { pend++; totPend += valorDe(c); }
+        linhas += `<div class="pag-linha">${d0 ? d0.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : ''} · ${escapeHTML(c.nome)}: <b class="${achou ? 'txt-ok' : 'txt-pend'}">${achou ? 'Pago' + (achou.valor ? ' ' + real(achou.valor) : '') : 'Pendente' + (valorDe(c) ? ' ' + real(valorDe(c)) : '')}</b></div>`;
     });
-    let valor = Number(p.valor_diaria) || 0;
     return `<p class="kicker-perfil" style="margin-top:14px;">👥 Diárias dos seus convidados</p>
-        <div class="pag-resumo ${pend ? 'pend' : 'ok'}">${pend ? `⚠️ ${pend} ${pend === 1 ? 'diária pendente' : 'diárias pendentes'}${valor ? ' · ' + real(pend * valor) : ''}` : '✅ Diárias dos convidados em dia'}</div>${linhas}`;
+        <div class="pag-resumo ${pend ? 'pend' : 'ok'}">${pend ? `⚠️ ${pend} ${pend === 1 ? 'diária pendente' : 'diárias pendentes'}${totPend ? ' · ' + real(totPend) : ''}` : '✅ Diárias dos convidados em dia'}</div>${linhas}`;
 }
 function mudarAbaPessoal(aba) {
     document.querySelectorAll('.pp-aba').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));

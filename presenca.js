@@ -27,6 +27,11 @@ async function carregarListaPresenca() {
     renderizarListaPresenca();
 }
 
+// Convidado aprovado: marcado na aprovação (novo) ou já existente no elenco com o mesmo nome (antigo).
+function convAprovado(c, nomesElenco) { return !!(c && (c.aprovado || (nomesElenco && nomesElenco.has(String(c.nome || '').trim().toLowerCase())))); }
+function padraoDiaria() { return parseFloat((document.getElementById('valor-convidado') || {}).value) || (currentProfile && Number(currentProfile.valor_padrao_convidado)) || 0; }
+function reais(v) { return 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ','); }
+function lerValorDiaria(id) { let t = ((document.getElementById(id) || {}).value || '').trim().replace(',', '.'); if (t === '') return { ok: true, valor: null }; let v = Number(t); return (isNaN(v) || v < 0) ? { ok: false } : { ok: true, valor: v }; }
 function montarListaPresenca() {
     let lp = window.listaPresenca; if (!lp) return null; let porId = {}; (jogadores || []).forEach(j => porId[j.id] = j);
     let vao = [], naoVao = [];
@@ -35,7 +40,7 @@ function montarListaPresenca() {
     let semRespostaJ = (jogadores || []).filter(j => j.tipo === 'Mensalista' && !responderam.has(j.id)).sort((a, b) => a.nome.localeCompare(b.nome));
     let semResposta = semRespostaJ.map(j => j.nome);
     let noElenco = new Set((jogadores || []).map(j => j.nome.trim().toLowerCase()));
-    let totConv = vao.reduce((t, l) => t + l.convidados.filter(c => noElenco.has(c.nome.trim().toLowerCase())).length, 0);
+    let totConv = vao.reduce((t, l) => t + l.convidados.filter(c => convAprovado(c, noElenco)).length, 0);
     return { vao, naoVao, semResposta, semRespostaJ, totConv };
 }
 function atualizarResumoListaPresenca(m) {
@@ -54,7 +59,7 @@ function renderizarListaPresenca() {
     let itens = m.vao.map((l, i) => `<li><span class="lp-nome">${escapeHTML(l.nome)}</span> ${sig(l.posicao)}
         <button type="button" class="lp-x" title="Marcar que não vai" onclick="marcarPresencaAdm('${l.jogador_id}', false)">não vai</button>
         ${l.convidados.map((c, k) => {
-            if (nomesElenco.has(c.nome.trim().toLowerCase())) return `<div class="lp-conv">↳ ${escapeHTML(c.nome)} ${sig(c.posicao)} <small>convidado de ${escapeHTML(l.nome)}</small> <small class="txt-ok">· aprovado</small>
+            if (convAprovado(c, nomesElenco)) return `<div class="lp-conv">↳ ${escapeHTML(c.nome)} ${sig(c.posicao)} <small>convidado de ${escapeHTML(l.nome)}</small> <small class="txt-ok">· aprovado${c.aprovado ? ' · ' + reais(c.valor !== null && c.valor !== undefined && c.valor !== '' ? c.valor : padraoDiaria()) : ''}</small>
                 <button type="button" class="lp-x" title="Tirar da lista" onclick="removerConvidadoDaLista(${l.id}, ${k})">✕</button></div>`;
             pendentes++; let id = `av-${l.id}-${k}`;
             return `<div class="lp-aval" id="${id}">
@@ -63,6 +68,7 @@ function renderizarListaPresenca() {
                     <input type="text" id="${id}-nome" value="${escapeHTML(c.nome)}" maxlength="40" aria-label="Nome do convidado">
                     <select id="${id}-pos" aria-label="Posição">${opPos(c.posicao || 'Meia')}</select>
                     <select id="${id}-nivel" aria-label="Nota">${opNivel(c.nivel)}</select>
+                    <input type="number" id="${id}-valor" min="0" step="0.01" inputmode="decimal" placeholder="Diária: ${reais(padraoDiaria())} (padrão)" aria-label="Valor da diária" style="grid-column:1/-1;">
                 </div>
                 <div class="lp-aval-botoes">
                     <button type="button" class="btn-small btn-vou" onclick="aprovarConvidado(${l.id}, ${k}, this)">✔ Aprovar</button>
@@ -79,6 +85,7 @@ function renderizarListaPresenca() {
                 <input type="text" id="adm-conv-nome" maxlength="40" placeholder="Nome do convidado">
                 <select id="adm-conv-pos" aria-label="Posição">${opPos('Meia')}</select>
                 <select id="adm-conv-nivel" aria-label="Nota">${opNivel('')}</select>
+                <input type="number" id="adm-conv-valor" min="0" step="0.01" inputmode="decimal" placeholder="Diária: ${reais(padraoDiaria())} (padrão)" aria-label="Valor da diária" style="grid-column:1/-1;">
             </div>
             <button type="button" class="btn-small btn-vou" style="width:100%; margin-top:6px;" onclick="adicionarConvidadoAdm(this)">✔ Adicionar à lista</button>
             <p class="pres-dica">Entra direto no elenco e na lista, ligado ao sócio (a diária fica com ele).</p></details>` : ''}
@@ -94,7 +101,7 @@ function textoListaPresenca() {
     let m = montarListaPresenca(); let lp = window.listaPresenca; if (!m) return '';
     let baba = (currentProfile && currentProfile.nome_baba) || 'Baba';
     let noElenco = new Set((jogadores || []).map(j => j.nome.trim().toLowerCase())); let convidados = [], aguardando = [];
-    m.vao.forEach(x => x.convidados.forEach(c => (noElenco.has(c.nome.trim().toLowerCase()) ? convidados : aguardando).push(`${c.nome} _(de ${x.nome})_`)));
+    m.vao.forEach(x => x.convidados.forEach(c => (convAprovado(c, noElenco) ? convidados : aguardando).push(`${c.nome} _(de ${x.nome})_`)));
     let l = [`⚽ *${baba.toUpperCase()}*`, `📅 ${textoDataBaba(lp.data)}`, '', `✅ *Sócios confirmados (${m.vao.length})*`];
     m.vao.forEach((x, i) => l.push(`${i + 1}. ${x.nome}`));
     if (!m.vao.length) l.push('— ninguém ainda');
@@ -128,16 +135,15 @@ async function aprovarConvidado(idConf, k, btn) {
     let posicao = document.getElementById(id + '-pos').value; let nivel = document.getElementById(id + '-nivel').value;
     if (!nome) return alert('Digite o nome do convidado.');
     if (!nivel) { document.getElementById(id + '-nivel').focus(); return alert('Escolha a nota do convidado antes de aprovar.'); }
+    let vd = lerValorDiaria(id + '-valor'); if (!vd.ok) return alert('Valor da diária inválido (ex.: 20).');
     if ((jogadores || []).some(j => j.nome.trim().toLowerCase() === nome.toLowerCase())) return alert(`Já existe "${nome}" no elenco. Mude o nome (ex.: ${nome} 2) ou recuse.`);
     if (btn) { btn.disabled = true; btn.innerText = 'Salvando...'; }
-    const { data, error } = await db.from('jogadores').insert([{ nome, tipo: 'Convidado', posicao, nivel, pagamentos_json: {}, user_id: currentUser.id, responsavel_id: l.jogador_id }]).select();
+    const { data, error } = await db.from('jogadores').insert([{ nome, tipo: 'Convidado', posicao, nivel, pagamentos_json: {}, user_id: currentUser.id, responsavel_id: l.jogador_id, valor_combinado: vd.valor }]).select();
     if (error) { alert(/responsavel_id/.test(error.message || '') ? 'Falta rodar o comando do banco (presenca.sql) no Supabase.' : 'Erro: ' + error.message); if (btn) { btn.disabled = false; btn.innerText = '✔ Aprovar'; } return; }
-    // se o ADM corrigiu nome/posição, a lista do baba passa a mostrar o nome certo
-    let c = l.convidados[k];
-    if (c && (c.nome !== nome || c.posicao !== posicao)) {
-        let nova = l.convidados.map((x, i) => i === k ? { ...x, nome, posicao } : x);
-        const { error: e2 } = await db.from('confirmacoes').update({ convidados: nova }).eq('id', idConf); if (!e2) l.convidados = nova;
-    }
+    // marca como aprovado na lista do baba (com o nome/posição/nota corrigidos e o valor da diária):
+    // é isso que faz o convidado aparecer no financeiro do sócio
+    let nova = l.convidados.map((x, i) => i === k ? { ...x, nome, posicao, nivel, aprovado: true, valor: vd.valor } : x);
+    const { error: e2 } = await db.from('confirmacoes').update({ convidados: nova }).eq('id', idConf); if (!e2) l.convidados = nova;
     (data || []).forEach(j => jogadores.push({ ...j, presente: false, ordemChegada: 0, pagou: false, pagamentos_json: {} }));
     atualizarListas(); renderizarListaPresenca();
 }
@@ -163,15 +169,17 @@ async function adicionarConvidadoAdm(btn) {
     if (!l) return alert('Escolha o sócio que trouxe o convidado.');
     if (!nome) return alert('Digite o nome do convidado.');
     if (!nivel) return alert('Escolha a nota do convidado.');
+    let vd = lerValorDiaria('adm-conv-valor'); if (!vd.ok) return alert('Valor da diária inválido (ex.: 20).');
     let existente = (jogadores || []).find(j => j.nome.trim().toLowerCase() === nome.toLowerCase());
     if (existente && existente.tipo !== 'Convidado') return alert(`"${nome}" já é do elenco como ${existente.tipo}. Use outro nome.`);
     if (btn) { btn.disabled = true; btn.innerText = 'Salvando...'; }
     if (!existente) {
-        const { data, error } = await db.from('jogadores').insert([{ nome, tipo: 'Convidado', posicao, nivel, pagamentos_json: {}, user_id: currentUser.id, responsavel_id: l.jogador_id }]).select();
+        const { data, error } = await db.from('jogadores').insert([{ nome, tipo: 'Convidado', posicao, nivel, pagamentos_json: {}, user_id: currentUser.id, responsavel_id: l.jogador_id, valor_combinado: vd.valor }]).select();
         if (error) { alert('Erro: ' + error.message); if (btn) btn.disabled = false; return; }
         (data || []).forEach(j => jogadores.push({ ...j, presente: false, ordemChegada: 0, pagou: false, pagamentos_json: {} })); atualizarListas();
     }
-    let nova = [...l.convidados, { nome, posicao, nivel }];
+    else if (vd.valor !== null) { await db.from('jogadores').update({ valor_combinado: vd.valor }).eq('id', existente.id); existente.valor_combinado = vd.valor; }
+    let nova = [...l.convidados, { nome, posicao, nivel, aprovado: true, valor: vd.valor }];
     const { error: e2 } = await db.from('confirmacoes').update({ convidados: nova }).eq('id', l.id);
     if (e2) { alert('Não foi possível colocar na lista: ' + e2.message); if (btn) btn.disabled = false; return; }
     l.convidados = nova; renderizarListaPresenca();
