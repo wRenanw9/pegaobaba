@@ -29,6 +29,10 @@ function renderizarFichaJogador() {
     const op = (lista, v) => lista.map(([val, txt]) => `<option value="${val}"${String(v) === String(val) ? ' selected' : ''}>${txt}</option>`).join('');
     let socio = j.responsavel_id ? jogadores.find(x => x.id === j.responsavel_id) : null;
     let temCarta = typeof abrirPerfilJogador === 'function';
+    let combinado = valorCombinado(j); let padrao = ehMensal ? (parseFloat((document.getElementById('valor-mensalista') || {}).value) || 0) : (parseFloat((document.getElementById('valor-convidado') || {}).value) || 0);
+    let valorPagoAgora = null;
+    if (pago && ehMensal) { let v = j.pagamentos_json[mesKey]; valorPagoAgora = typeof v === 'number' ? v : padrao; }
+    if (pago && !ehMensal) { let d = typeof diariaDoConvidado === 'function' ? diariaDoConvidado(j) : null; valorPagoAgora = d ? Number(d.valor) || 0 : null; }
 
     box.innerHTML = `
         <div class="ficha-topo">
@@ -41,7 +45,15 @@ function renderizarFichaJogador() {
         </div>
 
         <p class="kicker-perfil">💰 ${ehMensal ? 'Mensalidade de ' + nomeMes : 'Diária de hoje'}</p>
-        <button type="button" class="ficha-pag ${pago ? 'ok' : 'pend'}" onclick="fichaAlternarPagamento()">${pago ? '✅ Pago' : '⚠️ Pendente'} <small>· toque para ${pago ? 'desfazer' : 'marcar como pago'}</small></button>
+        <button type="button" class="ficha-pag ${pago ? 'ok' : 'pend'}" onclick="fichaAlternarPagamento()">${pago ? '✅ Pago' : '⚠️ Pendente'}${pago && valorPagoAgora !== null ? ' · ' + moeda(valorPagoAgora) : ''} <small>· toque para ${pago ? 'desfazer' : 'marcar como pago'}</small></button>
+        ${pago && valorPagoAgora !== null ? `<button type="button" class="btn-small btn-acao-outline ficha-mudar-pago" onclick="fichaMudarValorPago()">✏️ Mudar o valor ${ehMensal ? 'deste mês' : 'desta diária'}</button>` : ''}
+        <div class="ficha-valor">
+            <label>Valor combinado ${ehMensal ? 'da mensalidade' : 'da diária'}
+                <input type="number" id="ficha-valor-combinado" min="0" step="0.01" inputmode="decimal" value="${combinado !== null ? combinado : ''}" placeholder="Padrão: ${moeda(padrao)}">
+            </label>
+            <button type="button" class="btn-small btn-acao-outline" onclick="salvarValorCombinado(this)">Salvar</button>
+        </div>
+        <p class="pres-dica" style="margin-top:2px;">${combinado !== null ? `Paga <b>${moeda(combinado)}</b> (combinado). Apague o valor para voltar ao padrão.` : 'Em branco = valor padrão do baba. Use para desconto ou preço diferente.'}</p>
 
         <p class="kicker-perfil">✏️ Dados do jogador</p>
         <div class="ficha-form">
@@ -109,4 +121,39 @@ async function fichaSalvarFoto(foto) {
     if (error) return alert(/foto/.test(error.message || '') ? 'Falta rodar o comando do banco (foto_jogador.sql) no Supabase.' : 'Não foi possível salvar a foto: ' + error.message);
     j.foto = foto || null; if (window.rankEstado) { window.rankEstado.dados = null; window.rankBabas = null; }
     renderizarFichaJogador();
+}
+
+function moeda(v) { return 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ','); }
+
+// Valor combinado (fixo) do jogador: mensalidade ou diária diferente do padrão. Em branco volta ao padrão.
+async function salvarValorCombinado(btn) {
+    let j = jogadores.find(x => x.id === window.fichaId); if (!j) return;
+    let txt = (document.getElementById('ficha-valor-combinado').value || '').trim().replace(',', '.');
+    let valor = txt === '' ? null : Number(txt);
+    if (valor !== null && (isNaN(valor) || valor < 0)) return alert('Digite um valor válido (ex.: 50).');
+    if (btn) { btn.disabled = true; btn.innerText = '...'; }
+    const { error } = await db.from('jogadores').update({ valor_combinado: valor }).eq('id', j.id);
+    if (btn) { btn.disabled = false; btn.innerText = 'Salvar'; }
+    if (error) return alert(/valor_combinado/.test(error.message || '') ? 'Falta rodar o comando do banco (valor_combinado.sql) no Supabase.' : 'Não foi possível salvar: ' + error.message);
+    j.valor_combinado = valor; renderizarFichaJogador();
+}
+
+// Ajusta só o valor já pago (deste mês, ou a diária de hoje), sem mudar o combinado.
+async function fichaMudarValorPago() {
+    let j = jogadores.find(x => x.id === window.fichaId); if (!j) return; let mesKey = mesLocal();
+    let ehMensal = j.tipo === 'Mensalista'; let atual = null; let diaria = null;
+    if (ehMensal) { let v = (j.pagamentos_json || {})[mesKey]; if (!v) return; atual = typeof v === 'number' ? v : valorMensalidadeDe(j); }
+    else { diaria = diariaDoConvidado(j); if (!diaria) return; atual = Number(diaria.valor) || 0; }
+    let txt = prompt(`Valor pago por ${j.nome} ${ehMensal ? 'neste mês' : 'nesta diária'} (R$):`, String(atual).replace('.', ',')); if (txt === null) return;
+    let valor = Number(String(txt).trim().replace(',', '.')); if (isNaN(valor) || valor < 0) return alert('Digite um valor válido (ex.: 50).');
+    if (ehMensal) {
+        let antes = j.pagamentos_json[mesKey]; j.pagamentos_json[mesKey] = valor || true;
+        const { error } = await db.from('jogadores').update({ pagamentos_json: j.pagamentos_json }).eq('id', j.id);
+        if (error) { j.pagamentos_json[mesKey] = antes; return alert('Não foi possível salvar: ' + error.message); }
+    } else {
+        let idEntrada = diaria.id;
+        let erro = await alterarCaixaNaNuvem(lista => { let e = lista.find(c => c.id === idEntrada); if (e) e.valor = valor; });
+        if (erro) return alert('Não foi possível salvar no caixa. Verifique a internet.');
+    }
+    atualizarListas(); atualizarFinanceiro(); renderizarFichaJogador();
 }

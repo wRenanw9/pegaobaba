@@ -248,7 +248,7 @@ function htmlMeusPagamentos() {
     let html = '<p class="kicker-perfil">💰 Meus pagamentos <span class="selo-jog saiu">só você vê</span></p><div class="pag-box">';
     if (j.tipo !== 'Mensalista') return html + '<div class="pag-resumo">A sua diária é acertada com o sócio que te convidou.</div></div>';
     {
-        let pag = rankParse(p.mensalidades) || {}; let valor = Number(p.valor_mensalidade) || 0;
+        let pag = rankParse(p.mensalidades) || {}; let valor = (p.valor_combinado !== null && p.valor_combinado !== undefined && p.valor_combinado !== '') ? Number(p.valor_combinado) : (Number(p.valor_mensalidade) || 0);
         let hoje = new Date(); let ano = hoje.getFullYear(); let mesHoje = hoje.getMonth();
         let desde = p.desde ? new Date(p.desde) : null; let mesIni = (desde && !isNaN(desde) && desde.getFullYear() === ano) ? desde.getMonth() : 0;
         let pend = 0, linhas = '';

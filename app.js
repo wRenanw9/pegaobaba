@@ -382,6 +382,10 @@ function ehHistoricoMensalidade(c) { return c.categoria === 'mensalidade' || (c.
 function ehDiariaConvidado(c) { return c.categoria === 'diaria' || (c.desc || '').startsWith('Diária de convidado'); }
 
 // Diária do convidado no baba atual (feita hoje ou ontem, para o baba que passa da meia-noite).
+// Valor combinado com o jogador (desconto ou preço diferente); em branco, vale o padrão do baba.
+function valorCombinado(j) { let v = j && j.valor_combinado; return (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v); }
+function valorMensalidadeDe(j) { let c = valorCombinado(j); if (c !== null) return c; let el = document.getElementById('valor-mensalista'); return el ? (parseFloat(el.value) || 0) : 0; }
+function valorDiariaDe(j) { let c = valorCombinado(j); if (c !== null) return c; let el = document.getElementById('valor-convidado'); return el ? (parseFloat(el.value) || 0) : 0; }
 function diariaDoConvidado(jogador) {
     let ontem = dataLocalDe(Date.now() - 24 * 60 * 60 * 1000);
     return (window.despesasMensaisGlobais || []).find(c => ehDiariaConvidado(c) && c.jogador_id === jogador.id && (c.data || '') >= ontem) || null;
@@ -441,7 +445,7 @@ async function removerJogador(idNuvem, indexArray) {
     if (jogador.tipo === 'Mensalista') { entradasArquivo = arquivarHistoricoMensalidade(jogador); }
     else if (jogador.tipo === 'Convidado' && jogador.pagou && !diariaDoConvidado(jogador)) {
         // Só para diária marcada antes de ela ir direto para o caixa (quando já está no caixa, continua lá).
-        let elConv = document.getElementById('valor-convidado'); let valorDiaria = elConv ? (parseFloat(elConv.value) || 0) : 0;
+        let valorDiaria = valorDiariaDe(jogador);
         if (valorDiaria > 0) { entradasArquivo.push({ id: Date.now(), desc: `Diária de convidado - ${jogador.nome}`, valor: valorDiaria, tipo: 'diario', operacao: 'entrada', data: hojeLocal(), categoria: 'diaria', jogador_id: jogador.id }); }
     }
     if (entradasArquivo.length > 0 && currentUser) {
@@ -462,7 +466,7 @@ async function alternarMensalidade(idNuvem, indexArray) {
     const j = jogadores[indexArray]; const mesKey = mesLocal();
     if (!j.pagamentos_json) j.pagamentos_json = {}; let valorAntes = j.pagamentos_json[mesKey];
     if (j.pagamentos_json[mesKey]) { delete j.pagamentos_json[mesKey]; }
-    else { let elMens = document.getElementById('valor-mensalista'); let valorPagoAgora = elMens ? (parseFloat(elMens.value) || 0) : 0; j.pagamentos_json[mesKey] = valorPagoAgora || true; }
+    else { let valorPagoAgora = valorMensalidadeDe(j); j.pagamentos_json[mesKey] = valorPagoAgora || true; }
     atualizarListas(); atualizarFinanceiro();
     let erro = null; try { ({ error: erro } = await db.from('jogadores').update({ pagamentos_json: j.pagamentos_json }).eq('id', idNuvem)); } catch(e) { erro = e; }
     if (erro) {
@@ -479,7 +483,7 @@ async function alternarPagamentoDiaria(indexArray) {
     if (j.tipo === 'Convidado' && currentUser) {
         window.alterandoDiaria = true;
         try {
-            let elConv = document.getElementById('valor-convidado'); let valorDiaria = elConv ? (parseFloat(elConv.value) || 0) : 0;
+            let valorDiaria = valorDiariaDe(j);
             let ontem = dataLocalDe(Date.now() - 24 * 60 * 60 * 1000); let ehDoConvidado = (c) => ehDiariaConvidado(c) && c.jogador_id === j.id && (c.data || '') >= ontem;
             let erro = await alterarCaixaNaNuvem(lista => {
                 for (let i = lista.length - 1; i >= 0; i--) if (ehDoConvidado(lista[i])) lista.splice(i, 1);
