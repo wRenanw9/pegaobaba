@@ -593,3 +593,16 @@ body, :root[data-theme] body { background-color: var(--black); }
 /* Tela inicial: assinatura no final da página */
 #auth-container { min-height: 100vh; min-height: 100dvh; position: relative; box-sizing: border-box; padding-bottom: 70px !important; }
 #auth-container .dev-signature { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
+
+/* Presença do jogador: situação dos convidados */
+.conv-situacao { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.conv-sit { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; }
+.conv-sit b { font-size: 12px; font-weight: 600; text-align: right; }
+.conv-sit.ok { border-color: rgba(46,160,67,.5); } .conv-sit.ok b { color: #4cc66a; }
+.conv-sit.esp b { color: var(--gold); }
+.conv-pos { font-size: 11px; color: var(--text-muted); }
+.conv-editor { border: 1px dashed var(--border); border-radius: 10px; padding: 10px; margin-top: 8px; }
+.conv-travado { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 2px; font-size: 14px; }
+.conv-travado small { color: var(--text-muted); }
+.btn-link-cancelar { background: none; border: none; color: var(--text-muted); text-decoration: underline; font-size: 13px; margin-top: 8px; padding: 4px; cursor: pointer; width: auto; }
+.conv-de { color: var(--text-muted); }

@@ -300,31 +300,54 @@ function renderizarPresencaPessoal() {
     let html = '<p class="kicker-perfil">📅 Próximo baba</p>';
     if (j.tipo !== 'Mensalista') { el.innerHTML = html + '<p class="rank-vazio">A confirmação pelo app é para os mensalistas. Fale com o sócio que te convidou.</p>'; return; }
     if (!pr || !pr.data) { el.innerHTML = html + '<p class="rank-vazio">O organizador ainda não definiu o dia do baba.</p>'; return; }
-    if (!window.convidadosEdit) window.convidadosEdit = (rankParse(pr.convidados) || []).map(c => ({ nome: c.nome, posicao: c.posicao || '', nivel: c.nivel ? String(c.nivel) : '' }));
-    let salvos = (rankParse(pr.convidados) || []).map(c => ({ nome: c.nome, posicao: c.posicao || '', nivel: c.nivel ? String(c.nivel) : '' }));
+    const doBanco = () => (rankParse(pr.convidados) || []).map(c => ({ nome: c.nome, posicao: c.posicao || '', nivel: c.nivel ? String(c.nivel) : '', aprovado: c.aprovado === true || c.aprovado === 'true', valor: c.valor }));
+    let salvos = doBanco();
+    if (!window.convidadosEdit) window.convidadosEdit = doBanco();
     const chave = (l) => JSON.stringify(l.filter(c => c.nome.trim()).map(c => [c.nome.trim(), c.posicao || '', c.nivel || '']));
     let alterado = chave(window.convidadosEdit) !== chave(salvos) || window.convidadosEdit.some(c => !c.nome.trim());
+    let aberto = !!window.convAberto || alterado;
     let status = pr.vai === true ? '<div class="pag-resumo ok">✅ Você confirmou presença</div>' : pr.vai === false ? '<div class="pag-resumo pend">❌ Você avisou que não vai</div>' : '<div class="pag-resumo">Você ainda não respondeu. Vai jogar?</div>';
     let msg = window.msgPresenca ? `<div class="pres-msg">${window.msgPresenca}</div>` : ''; window.msgPresenca = '';
-    let conv = window.convidadosEdit.map((c, i) => `<div class="conv-linha"><input type="text" maxlength="40" placeholder="Nome do convidado" value="${escapeHTML(c.nome)}" oninput="window.convidadosEdit[${i}].nome=this.value; mostrarSalvarConvidados()">
+    const nomePos = c => escapeHTML(c.nome) + (c.posicao ? ` <span class="conv-pos">${escapeHTML(c.posicao)}</span>` : '');
+    // situação de cada convidado já enviado: liberado pelo ADM ou aguardando
+    let situacao = salvos.length ? `<div class="conv-situacao">${salvos.map(c => `<div class="conv-sit ${c.aprovado ? 'ok' : 'esp'}">
+            <span>${nomePos(c)}</span><b>${c.aprovado ? '✅ Liberado pelo ADM' + (c.valor ? ' · diária ' + moedaPerfil(c.valor) : '') : '⏳ Aguardando o ADM'}</b></div>`).join('')}</div>` : '';
+    let editor = window.convidadosEdit.map((c, i) => c.aprovado
+        ? `<div class="conv-linha conv-travado"><span>✅ ${nomePos(c)} <small>(liberado, só o ADM altera)</small></span>
+            <button type="button" class="btn-small btn-acao-outline" onclick="window.convidadosEdit.splice(${i},1); renderizarPresencaPessoal()" aria-label="Tirar da lista">✕</button></div>`
+        : `<div class="conv-linha"><input type="text" maxlength="40" placeholder="Nome do convidado" value="${escapeHTML(c.nome)}" oninput="window.convidadosEdit[${i}].nome=this.value; mostrarSalvarConvidados()">
         <select onchange="window.convidadosEdit[${i}].posicao=this.value; mostrarSalvarConvidados()"><option value="">Posição</option>${POSICOES_LISTA.map(p => `<option ${c.posicao === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
         <select onchange="window.convidadosEdit[${i}].nivel=this.value; mostrarSalvarConvidados()" aria-label="Nota do convidado"><option value="">Nota</option>${NOTAS_LISTA.map(([v, t]) => `<option value="${v}" ${c.nivel === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <button type="button" class="btn-small btn-acao-outline" onclick="window.convidadosEdit.splice(${i},1); renderizarPresencaPessoal()" aria-label="Remover">✕</button></div>`).join('');
-    let confirmados = rankParse(pr.confirmados) || []; let totConv = confirmados.reduce((t, c) => t + (c.convidados || 0), 0);
-    // 1º passo: vai ou não vai. 2º passo (só para quem vai): convidados, com botão Salvar próprio.
+    let confirmados = rankParse(pr.confirmados) || [];
+    let convConf = rankParse(pr.convidados_confirmados) || [];
+    let totConv = pr.convidados_confirmados ? convConf.length : confirmados.reduce((t, c) => t + (c.convidados || 0), 0);
+    // 1º passo: vai ou não vai. 2º passo (só para quem vai): convidados, recolhidos num botão.
     let botoesResposta = `<div class="pres-botoes"><button type="button" class="btn-vou${pr.vai === true ? ' marcado' : ''}" onclick="confirmarPresencaPessoal(true)">✅ Vou</button><button type="button" class="btn-nao-vou${pr.vai === false ? ' marcado' : ''}" onclick="confirmarPresencaPessoal(false)">❌ Não vou</button></div>`;
-    let blocoConv = pr.vai === true ? `<p class="kicker-perfil" style="margin-top:16px;">👥 Vai levar convidado? <span class="selo-jog saiu">a diária fica com você</span></p>
-        ${conv || '<p class="rank-vazio" style="margin:6px 0;">Nenhum convidado.</p>'}
-        ${window.convidadosEdit.length < 5 ? `<button type="button" class="btn-acao-outline" style="margin:6px 0 4px;" onclick="window.convidadosEdit.push({nome:'',posicao:'',nivel:''}); renderizarPresencaPessoal(); let c=document.querySelectorAll('.conv-linha input'); if(c.length) c[c.length-1].focus();">➕ Adicionar convidado</button>` : ''}
-        <div id="bloco-salvar-conv" style="${alterado ? '' : 'display:none;'}">
-            <p class="pres-dica">Preencha o nome e toque em <strong>Salvar convidados</strong> para enviar ao organizador.</p>
-            <button type="button" class="btn-salvar-conv" onclick="salvarConvidadosPessoal(this)">💾 Salvar convidados</button>
-        </div>` : pr.vai === false ? '' : '<p class="pres-dica">Depois de tocar em <strong>Vou</strong>, você pode informar os seus convidados.</p>';
+    let blocoConv = '';
+    if (pr.vai === true) {
+        blocoConv = `<p class="kicker-perfil" style="margin-top:16px;">👥 Seus convidados${salvos.length ? ' · ' + salvos.length : ''}</p>${situacao}`;
+        if (!aberto) blocoConv += `<button type="button" class="btn-acao-outline" style="margin:8px 0 4px;" onclick="abrirConvidadosPessoal()">${salvos.length ? '✏️ Adicionar ou alterar convidados' : '➕ Levar um convidado'}</button>`;
+        else blocoConv += `<div class="conv-editor"><p class="pres-dica" style="margin-top:0;">A diária do convidado fica com você. O ADM confere e libera a vaga.</p>
+            ${editor || '<p class="rank-vazio" style="margin:6px 0;">Nenhum convidado.</p>'}
+            ${window.convidadosEdit.length < 5 ? `<button type="button" class="btn-acao-outline" style="margin:6px 0 4px;" onclick="window.convidadosEdit.push({nome:'',posicao:'',nivel:''}); renderizarPresencaPessoal(); let c=document.querySelectorAll('.conv-linha input'); if(c.length) c[c.length-1].focus();">➕ Mais um convidado</button>` : ''}
+            <div id="bloco-salvar-conv" style="${alterado ? '' : 'display:none;'}">
+                <button type="button" class="btn-salvar-conv" onclick="salvarConvidadosPessoal(this)">💾 Salvar convidados</button>
+            </div>
+            <button type="button" class="btn-link-cancelar" onclick="window.convAberto=false; window.convidadosEdit=null; renderizarPresencaPessoal()">Fechar</button></div>`;
+    } else if (pr.vai !== false) blocoConv = '<p class="pres-dica">Depois de tocar em <strong>Vou</strong>, você pode levar convidados.</p>';
     html += `<div class="pres-data">${escapeHTML(dataBabaTexto(pr))}</div>${msg}${status}${botoesResposta}${blocoConv}
         <p class="kicker-perfil" style="margin-top:18px;">Confirmados · ${confirmados.length}${totConv ? ' + ' + totConv + ' convidado' + (totConv > 1 ? 's' : '') : ''}</p>
-        ${confirmados.length ? `<ol class="lista-confirmados">${confirmados.map(c => `<li>${escapeHTML(c.nome)}${c.convidados ? ` <span class="selo-jog conv">+${c.convidados}</span>` : ''}</li>`).join('')}</ol>` : '<p class="rank-vazio">Ninguém confirmou ainda.</p>'}`;
+        ${confirmados.length ? `<ol class="lista-confirmados">${confirmados.map(c => `<li>${escapeHTML(c.nome)}</li>`).join('')}</ol>` : '<p class="rank-vazio">Ninguém confirmou ainda.</p>'}
+        ${convConf.length ? `<p class="kicker-perfil" style="margin-top:14px;">👥 Convidados liberados · ${convConf.length}</p>
+        <ol class="lista-confirmados">${convConf.map(c => `<li>${escapeHTML(c.nome)}${c.de ? ` <small class="conv-de">(de ${escapeHTML(c.de)})</small>` : ''}</li>`).join('')}</ol>` : ''}`;
     el.innerHTML = html;
 }
+function abrirConvidadosPessoal() {
+    window.convAberto = true; if (!window.convidadosEdit || !window.convidadosEdit.length) window.convidadosEdit = [...(window.convidadosEdit || []), { nome: '', posicao: '', nivel: '' }];
+    renderizarPresencaPessoal(); let c = document.querySelectorAll('.conv-linha input'); if (c.length) c[c.length - 1].focus();
+}
+function moedaPerfil(v) { let n = Number(v); return isNaN(n) ? '' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
 function mostrarSalvarConvidados() { let b = document.getElementById('bloco-salvar-conv'); if (b) b.style.display = ''; }
 async function enviarPresenca(vai, convidados) {
     document.querySelectorAll('#pp-presenca button').forEach(b => b.disabled = true);
@@ -333,7 +356,7 @@ async function enviarPresenca(vai, convidados) {
     // recarrega para atualizar a lista de confirmados
     const r = await db.rpc('perfil_jogador', { codigo: window.meuCodigo }); let d = rankParse(r.data);
     if (d) { window.minhaPresenca = d.presenca || window.minhaPresenca; window.meuPagamento = d.pagamento || window.meuPagamento; }
-    window.convidadosEdit = null; renderizarPresencaPessoal(); renderizarFinanceiroPessoal(); return true;
+    window.convidadosEdit = null; window.convAberto = false; renderizarPresencaPessoal(); renderizarFinanceiroPessoal(); return true;
 }
 // Vou / Não vou: mantém os convidados já salvos ao confirmar; "não vou" limpa.
 async function confirmarPresencaPessoal(vai) {
@@ -347,7 +370,7 @@ async function salvarConvidadosPessoal(btn) {
     if (edit.some(c => !c.nome.trim() && (c.posicao || c.nivel))) return alert('Falta o nome de um convidado.');
     let lista = edit.filter(c => c.nome.trim()).map(c => ({ nome: c.nome.trim(), posicao: c.posicao || '', nivel: c.nivel || '' }));
     if (btn) btn.innerText = 'Salvando...';
-    window.msgPresenca = lista.length ? `✅ ${lista.length === 1 ? 'Convidado enviado' : lista.length + ' convidados enviados'} ao organizador. Ele confirma a vaga.` : 'Convidados removidos.';
+    window.msgPresenca = lista.length ? `✅ ${lista.length === 1 ? 'Convidado enviado' : lista.length + ' convidados enviados'} ao organizador. Quando ele liberar, aparece aqui.` : 'Convidados removidos.';
     await enviarPresenca(true, lista);
 }
 function copiarPixPerfil(btn) {
