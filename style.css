@@ -371,7 +371,7 @@ body, :root[data-theme] body { background-color: var(--black); }
 .carta-foto { width: 96px; height: 96px; margin: -18px auto 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.22); border: 2px solid rgba(255,255,255,.25); }
 .carta-foto span { font-family: var(--f-display); font-size: 46px; font-weight: 600; letter-spacing: .04em; }
 .carta-nome { font-family: var(--f-display); font-size: 28px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; line-height: 1; padding-bottom: 8px; border-bottom: 1px solid currentColor; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.carta-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.carta-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
 .carta-stats b { display: block; font-family: var(--f-display); font-size: 24px; font-weight: 600; line-height: 1; }
 .carta-stats span { font-size: 10px; font-weight: 700; letter-spacing: .06em; opacity: .8; }
 .carta-leg { font-size: 9px; opacity: .7; margin-top: 8px; }
