@@ -226,7 +226,7 @@ async function abrirPerfilPessoal(codigo) {
     let data = null; try { const r = await db.rpc('perfil_jogador', { codigo }); if (r.error) return false; data = rankParse(r.data); } catch (e) { return false; }
     if (!data || !data.jogador) return false;
     try { localStorage.setItem('baba_meu_codigo', codigo); } catch (e) {}
-    window.modoPerfilPessoal = true; window.isModoPublico = true; window.meuNome = data.jogador.nome; window.meuJogador = data.jogador; window.meuPagamento = data.pagamento || null;
+    window.modoPerfilPessoal = true; window.isModoPublico = true; window.meuNome = data.jogador.nome; window.meuJogador = data.jogador; window.meuPagamento = data.pagamento || null; window.minhaPresenca = data.presenca || null; window.meuCodigo = codigo;
     ['auth-container', 'app-container'].forEach(id => { let el = document.getElementById(id); if (el) el.style.display = 'none'; });
     let cont = document.getElementById('perfil-pessoal-container'); if (cont) cont.style.display = 'block';
     let tit = document.getElementById('pp-titulo'); if (tit) tit.innerText = (data.baba && data.baba.nome) || 'Pega o Baba';
@@ -234,7 +234,7 @@ async function abrirPerfilPessoal(codigo) {
     window.rankEstado.dados = normalizarDadosRpc(data.dados); window.rankEstado.erro = null;
     if (!window.rankEstado.dados.jogadores.some(j => j.nome === data.jogador.nome)) window.rankEstado.dados.jogadores.push(data.jogador);
     window.rankAlvo = 'ranking-pessoal'; window.perfilAlvo = 'perfil-pessoal-conteudo'; window.perfilPeriodo = 'carreira';
-    renderizarRanking(); abrirPerfilJogador(data.jogador.nome);
+    renderizarRanking(); abrirPerfilJogador(data.jogador.nome); renderizarFinanceiroPessoal(); renderizarPresencaPessoal();
     window.history.replaceState({}, '', window.location.pathname + '?jogador=' + encodeURIComponent(codigo));
     return true;
 }
@@ -244,7 +244,8 @@ function htmlMeusPagamentos() {
     const real = (v) => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',');
     const nomeMes = (k) => { let [a, m] = k.split('-').map(Number); return new Date(a, m - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); };
     let html = '<p class="kicker-perfil">💰 Meus pagamentos <span class="selo-jog saiu">só você vê</span></p><div class="pag-box">';
-    if (j.tipo === 'Mensalista') {
+    if (j.tipo !== 'Mensalista') return html + '<div class="pag-resumo">A sua diária é acertada com o sócio que te convidou.</div></div>';
+    {
         let pag = rankParse(p.mensalidades) || {}; let valor = Number(p.valor_mensalidade) || 0;
         let hoje = new Date(); let ano = hoje.getFullYear(); let mesHoje = hoje.getMonth();
         let desde = p.desde ? new Date(p.desde) : null; let mesIni = (desde && !isNaN(desde) && desde.getFullYear() === ano) ? desde.getMonth() : 0;
@@ -257,14 +258,68 @@ function htmlMeusPagamentos() {
         html += `<div class="pag-resumo ${emDia ? 'ok' : 'pend'}">${emDia ? '✅ Mensalidade em dia' : `⚠️ ${pend} ${pend === 1 ? 'mês pendente' : 'meses pendentes'}${valor ? ' · ' + real(pend * valor) : ''}`}</div>`;
         if (valor) html += `<div class="pag-linha">Mensalidade: <b>${real(valor)}</b></div>`;
         html += `<div class="pag-meses">${linhas}</div>`;
-    } else {
-        let d = (rankParse(p.diarias) || []).filter(x => x && x.data);
-        html += `<div class="pag-resumo ${d.length ? 'ok' : ''}">${d.length ? `✅ ${d.length} ${d.length === 1 ? 'diária paga' : 'diárias pagas'}` : 'Nenhuma diária registrada'}</div>`;
-        if (p.valor_diaria) html += `<div class="pag-linha">Diária: <b>${real(p.valor_diaria)}</b></div>`;
-        d.slice(-6).reverse().forEach(x => { let dt = new Date(x.data + 'T12:00:00'); html += `<div class="pag-linha">${isNaN(dt) ? escapeHTML(x.data) : dt.toLocaleDateString('pt-BR')}: <b>${real(x.valor)}</b></div>`; });
     }
+    html += htmlConvidadosDoSocio(p, real);
     if (p.pix) html += `<div class="pag-pix"><span>Chave PIX</span><b id="pag-pix-chave">${escapeHTML(p.pix)}</b><button type="button" class="btn-small" onclick="copiarPixPerfil(this)">📋 Copiar chave</button></div>`;
     return html + '<div class="pag-obs">Dúvidas sobre pagamento? Fale com o organizador.</div></div>';
+}
+// Diárias dos convidados que o sócio levou (responsabilidade dele): pago se o caixa tem a diária do convidado.
+function htmlConvidadosDoSocio(p, real) {
+    let levados = (rankParse(p.convidados_levados) || []).filter(x => x && x.nome); if (!levados.length) return '';
+    let pagas = (rankParse(p.diarias_convidados) || []).map(x => ({ ...x, usada: false }));
+    const dia = (s) => { let d = new Date(String(s).slice(0, 10) + 'T12:00:00'); return isNaN(d) ? null : d; };
+    let pend = 0, linhas = '';
+    levados.slice().reverse().forEach(c => {
+        let d0 = dia(c.data); let achou = pagas.find(x => !x.usada && (x.nome || '').trim().toLowerCase() === c.nome.trim().toLowerCase() && dia(x.data) && d0 && (dia(x.data) - d0) >= 0 && (dia(x.data) - d0) <= 2 * 86400000);
+        if (achou) achou.usada = true; else pend++;
+        linhas += `<div class="pag-linha">${d0 ? d0.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : ''} · ${escapeHTML(c.nome)}: <b class="${achou ? 'txt-ok' : 'txt-pend'}">${achou ? 'Pago' + (achou.valor ? ' ' + real(achou.valor) : '') : 'Pendente'}</b></div>`;
+    });
+    let valor = Number(p.valor_diaria) || 0;
+    return `<p class="kicker-perfil" style="margin-top:14px;">👥 Diárias dos seus convidados</p>
+        <div class="pag-resumo ${pend ? 'pend' : 'ok'}">${pend ? `⚠️ ${pend} ${pend === 1 ? 'diária pendente' : 'diárias pendentes'}${valor ? ' · ' + real(pend * valor) : ''}` : '✅ Diárias dos convidados em dia'}</div>${linhas}`;
+}
+function mudarAbaPessoal(aba) {
+    document.querySelectorAll('.pp-aba').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
+    ['perfil', 'financeiro', 'presenca'].forEach(a => { let el = document.getElementById('pp-aba-' + a); if (el) el.classList.toggle('active', a === aba); });
+    window.scrollTo(0, 0);
+}
+function renderizarFinanceiroPessoal() { let el = document.getElementById('pp-financeiro'); if (el) el.innerHTML = htmlMeusPagamentos() || '<p class="rank-vazio">Sem informações de pagamento.</p>'; }
+
+// ---------- presença no próximo baba (perfil pessoal) ----------
+const POSICOES_LISTA = ['Goleiro', 'Zagueiro', 'Lateral', 'Meia', 'Atacante'];
+function dataBabaTexto(pr) {
+    if (!pr || !pr.data) return ''; let d = new Date(String(pr.data).slice(0, 10) + 'T12:00:00');
+    let t = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }); return t.charAt(0).toUpperCase() + t.slice(1) + (pr.horario ? ' · ' + pr.horario : '');
+}
+function renderizarPresencaPessoal() {
+    let el = document.getElementById('pp-presenca'); if (!el) return; let pr = window.minhaPresenca; let j = window.meuJogador || {};
+    let html = '<p class="kicker-perfil">📅 Próximo baba</p>';
+    if (j.tipo !== 'Mensalista') { el.innerHTML = html + '<p class="rank-vazio">A confirmação pelo app é para os mensalistas. Fale com o sócio que te convidou.</p>'; return; }
+    if (!pr || !pr.data) { el.innerHTML = html + '<p class="rank-vazio">O organizador ainda não definiu o dia do baba.</p>'; return; }
+    if (!window.convidadosEdit) window.convidadosEdit = (rankParse(pr.convidados) || []).map(c => ({ nome: c.nome, posicao: c.posicao || '' }));
+    let status = pr.vai === true ? '<div class="pag-resumo ok">✅ Você confirmou presença</div>' : pr.vai === false ? '<div class="pag-resumo pend">❌ Você avisou que não vai</div>' : '<div class="pag-resumo">Você ainda não respondeu</div>';
+    let conv = window.convidadosEdit.map((c, i) => `<div class="conv-linha"><input type="text" maxlength="40" placeholder="Nome do convidado" value="${escapeHTML(c.nome)}" oninput="window.convidadosEdit[${i}].nome=this.value">
+        <select onchange="window.convidadosEdit[${i}].posicao=this.value"><option value="">Posição</option>${POSICOES_LISTA.map(p => `<option ${c.posicao === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+        <button type="button" class="btn-small btn-acao-outline" onclick="window.convidadosEdit.splice(${i},1); renderizarPresencaPessoal()" aria-label="Remover">✕</button></div>`).join('');
+    let confirmados = rankParse(pr.confirmados) || []; let totConv = confirmados.reduce((t, c) => t + (c.convidados || 0), 0);
+    html += `<div class="pres-data">${escapeHTML(dataBabaTexto(pr))}</div>${status}
+        <p class="kicker-perfil" style="margin-top:14px;">👥 Seus convidados <span class="selo-jog saiu">a diária fica com você</span></p>
+        ${conv || '<p class="rank-vazio" style="margin:6px 0;">Nenhum convidado.</p>'}
+        ${window.convidadosEdit.length < 5 ? `<button type="button" class="btn-acao-outline" style="margin:6px 0 4px;" onclick="window.convidadosEdit.push({nome:'',posicao:''}); renderizarPresencaPessoal()">➕ Adicionar convidado</button>` : ''}
+        <div class="pres-botoes"><button type="button" class="btn-vou" onclick="confirmarPresencaPessoal(true)">✅ Vou${window.convidadosEdit.filter(c => c.nome.trim()).length ? ' (com convidados)' : ''}</button><button type="button" class="btn-nao-vou" onclick="confirmarPresencaPessoal(false)">❌ Não vou</button></div>
+        <p class="kicker-perfil" style="margin-top:18px;">Confirmados · ${confirmados.length}${totConv ? ' + ' + totConv + ' convidado' + (totConv > 1 ? 's' : '') : ''}</p>
+        ${confirmados.length ? `<ol class="lista-confirmados">${confirmados.map(c => `<li>${escapeHTML(c.nome)}${c.convidados ? ` <span class="selo-jog conv">+${c.convidados}</span>` : ''}</li>`).join('')}</ol>` : '<p class="rank-vazio">Ninguém confirmou ainda.</p>'}`;
+    el.innerHTML = html;
+}
+async function confirmarPresencaPessoal(vai) {
+    let lista = vai ? (window.convidadosEdit || []).filter(c => c.nome.trim()).map(c => ({ nome: c.nome.trim(), posicao: c.posicao || '' })) : [];
+    document.querySelectorAll('.pres-botoes button').forEach(b => b.disabled = true);
+    const { error } = await db.rpc('confirmar_presenca', { codigo: window.meuCodigo, vai, convidados: lista });
+    if (error) { alert('Não foi possível salvar: ' + (error.message || 'verifique a internet')); document.querySelectorAll('.pres-botoes button').forEach(b => b.disabled = false); return; }
+    // recarrega para atualizar a lista de confirmados
+    const r = await db.rpc('perfil_jogador', { codigo: window.meuCodigo }); let d = rankParse(r.data);
+    if (d) { window.minhaPresenca = d.presenca || window.minhaPresenca; window.meuPagamento = d.pagamento || window.meuPagamento; }
+    window.convidadosEdit = null; renderizarPresencaPessoal(); renderizarFinanceiroPessoal();
 }
 function copiarPixPerfil(btn) {
     let chave = (window.meuPagamento && window.meuPagamento.pix) || ''; if (!chave) return;
@@ -305,7 +360,6 @@ function renderizarPerfilJogador() {
         <h3 class="perfil-titulo">${escapeHTML(nome)}</h3>
         <div class="rank-chips">${RANK_PERIODOS.map(([k, r]) => `<button type="button" class="chip-rank ${per === k ? 'ativo' : ''}" onclick="mudarPeriodoPerfil('${k}')">${r}</button>`).join('')}</div>
         ${posR.length ? `<p class="perfil-posicoes">🏆 ${posR.join(' · ')} ${rotPer}</p>` : ''}
-        ${window.modoPerfilPessoal && nome === window.meuNome ? htmlMeusPagamentos() : ''}
         <div class="perfil-grid">
             ${big(s.gols, 'Gols')}${big(s.assist, 'Assistências')}${big(s.babas, 'Babas jogados')}${big(s.craque, 'Vezes craque', 'ouro')}
             ${big(fmt(s.media.toFixed(1)), 'Gols por baba')}${big(s.amarelo, 'Amarelos 🟨')}${big(s.azul, 'Azuis 🟦')}${big(s.vermelho, 'Vermelhos 🟥')}

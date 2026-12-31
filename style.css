@@ -430,3 +430,31 @@ body, :root[data-theme] body { background-color: var(--black); }
 .pag-pix span { flex: 0 0 100%; font-size: 11px; color: var(--gold); text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
 .pag-pix b { flex: 1; min-width: 0; word-break: break-all; font-size: 15px; color: var(--dark); }
 .pag-pix button { width: auto; flex: 0 0 auto; }
+
+/* ===== Perfil pessoal: abas + presença; ADM: lista do próximo baba ===== */
+.pp-abas { display: flex; gap: 6px; padding: 12px 20px 0; position: sticky; top: 66px; z-index: 5; background: var(--black); }
+.pp-aba { flex: 1; padding: 10px 4px; background: #141415; color: var(--text-muted); border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+.pp-aba.ativo { background: var(--gold); border-color: var(--gold); color: var(--black); }
+.pres-data { font-family: var(--f-display); font-size: 26px; letter-spacing: .03em; color: var(--gold-l); margin: 0 0 10px; line-height: 1.05; }
+.conv-linha { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.conv-linha input { margin: 0; flex: 1; min-width: 0; padding: 10px; }
+.conv-linha select { margin: 0; width: 110px; padding: 10px 6px; }
+.conv-linha button { flex: 0 0 auto; }
+.pres-botoes { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 12px; }
+.btn-vou { background: var(--supabase) !important; color: #fff !important; }
+.btn-nao-vou { background: transparent !important; color: #FCA5A5 !important; border: 1px solid rgba(239,68,68,.5) !important; }
+.lista-confirmados { margin: 4px 0 8px; padding-left: 22px; font-size: 14px; }
+.lista-confirmados li { padding: 4px 0; border-bottom: 1px dashed var(--border); }
+.lp-nome { font-weight: 700; }
+.lp-conv { font-size: 13px; color: var(--text-muted); margin: 3px 0 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.lp-conv small { font-size: 11px; }
+.lp-x { width: auto; padding: 0 6px; margin-left: auto; background: transparent !important; color: var(--text-muted) !important; border: 1px solid #333336; font-size: 11px; line-height: 20px; }
+.lp-texto { font-size: 13px; color: var(--text-muted); margin: 0 0 8px; }
+.lp-botoes { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.lp-botoes .btn-small { align-self: center; }
+.lista-presenca-card summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-size: 22px; letter-spacing: .04em; text-transform: uppercase; }
+.lista-presenca-card summary::-webkit-details-marker { display: none; }
+.lista-presenca-card summary::after { content: '▾'; color: var(--text-muted); margin-left: 6px; }
+.lista-presenca-card[open] summary { margin-bottom: 10px; }
+.resumo-lista { margin-left: auto; font-family: var(--f-body); font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--gold-l); }
+.txt-ok { color: #6EE7A8 !important; } .txt-pend { color: #FCA5A5 !important; }

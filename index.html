@@ -74,7 +74,14 @@
             <h1 id="pp-titulo">Pega o Baba</h1>
             <div class="top-actions"><button class="btn-sair" onclick="sairPerfilPessoal()">Sair</button></div>
         </div>
-        <div class="page-view active">
+        <div class="pp-abas" role="tablist">
+            <button type="button" class="pp-aba ativo" data-aba="perfil" onclick="mudarAbaPessoal('perfil')">⭐ Perfil</button>
+            <button type="button" class="pp-aba" data-aba="financeiro" onclick="mudarAbaPessoal('financeiro')">💰 Financeiro</button>
+            <button type="button" class="pp-aba" data-aba="presenca" onclick="mudarAbaPessoal('presenca')">📅 Presença</button>
+        </div>
+        <div class="page-view" id="pp-aba-financeiro"><div class="card perfil-pessoal-card" id="pp-financeiro"></div></div>
+        <div class="page-view" id="pp-aba-presenca"><div class="card perfil-pessoal-card" id="pp-presenca"></div></div>
+        <div class="page-view active" id="pp-aba-perfil">
             <div id="pp-voltar" style="display:none; margin-bottom:10px;"><button type="button" class="btn-small btn-acao-outline" style="width:auto;" onclick="voltarMeuPerfil()">← Meu perfil</button></div>
             <div class="card perfil-pessoal-card"><div id="perfil-pessoal-conteudo"></div></div>
             <div class="card-secao-stats">
@@ -130,6 +137,10 @@
 
         <!-- ABA 2: SORTEIO -->
         <div id="view-sorteio" class="page-view organizer-only active">
+            <details class="card hidden-public lista-presenca-card" id="card-lista-presenca" open>
+                <summary><span id="titulo-lista-presenca">📋 Lista do próximo baba</span><span id="resumo-lista-presenca" class="resumo-lista"></span></summary>
+                <div id="lista-presenca-conteudo"><p class="rank-vazio">Carregando...</p></div>
+            </details>
             <div class="card hidden-public" style="border: 2px dashed var(--border); background: var(--white);">
                 <h2 style="color: var(--text-muted);">Aguardando Chegada</h2>
                 <button class="btn-limpar" onclick="marcarTodosPresentes()" style="display: block; width:100%; margin-bottom:15px; color: var(--dark); border-color: var(--border);">✅ Todos Chegaram</button>
@@ -381,6 +392,18 @@
             </div>
 
             <div class="card" style="padding: 15px; margin-bottom: 15px;">
+                <h3 style="font-size: 14px; margin-top:0; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom: 10px;">📅 Dia e horário do baba</h3>
+                <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Os jogadores confirmam presença para a próxima data deste dia (pelo perfil pessoal).</p>
+                <div style="display:flex; gap:10px;">
+                    <label for="dia-baba-input" class="sr-only">Dia da semana</label>
+                    <select id="dia-baba-input" style="margin-bottom:0; padding:10px;"><option value="">— dia —</option><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option></select>
+                    <label for="horario-baba-input" class="sr-only">Horário</label>
+                    <input type="time" id="horario-baba-input" style="margin-bottom:0; padding:10px; width:120px;">
+                    <button onclick="salvarDiaBaba()" style="width:auto; padding:0 16px; font-size: 13px;">Salvar</button>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 15px; margin-bottom: 15px;">
                 <h3 style="font-size: 14px; margin-top:0; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom: 10px;">💳 Chave PIX do Baba</h3>
                 <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Aparece para cada jogador no quadro "Meus pagamentos" do perfil pessoal, com botão para copiar.</p>
                 <div style="display:flex; gap:10px;"><label for="chave-pix-input" class="sr-only">Chave PIX</label><input type="text" id="chave-pix-input" placeholder="E-mail, telefone, CPF/CNPJ ou chave aleatória" autocomplete="off" style="margin-bottom:0; padding: 10px;"><button onclick="salvarChavePix()" style="width:auto; padding:0 20px; font-size: 13px;">Salvar</button></div>
@@ -533,5 +556,6 @@
 
     <script src="app.js"></script>
     <script src="estatisticas.js"></script>
+    <script src="presenca.js"></script>
 </body>
 </html>

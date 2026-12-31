@@ -251,7 +251,7 @@ function carregarPreferenciasFinanceiras() { if (!currentProfile) return; let vM
 function mostrarApp() { 
     window.isModoPublico = false; let authC = document.getElementById('auth-container'); if(authC) authC.style.display = 'none'; let appC = document.getElementById('app-container'); if(appC) { appC.style.display = 'block'; appC.classList.remove('public-mode'); } let btnSairP = document.getElementById('btn-sair-publico'); if(btnSairP) btnSairP.style.display = 'none';
     if (currentProfile && currentProfile.is_admin) { document.body.classList.add('is-master-admin'); let title = document.getElementById('top-bar-title'); if(title) title.innerText = "Painel Master"; mudarAba('view-admin'); } else {
-        document.body.classList.remove('is-master-admin'); let title = document.getElementById('top-bar-title'); if(title) title.innerText = currentProfile.nome_baba || "Pega o Baba"; let nomeBaba = document.getElementById('nome-baba-input'); if(nomeBaba) nomeBaba.value = currentProfile.nome_baba || ""; let pixIn = document.getElementById('chave-pix-input'); if (pixIn) pixIn.value = currentProfile.chave_pix || ""; let jogTime = document.getElementById('jogadores-por-time-input'); if(jogTime) jogTime.value = currentProfile.jogadores_por_time || 7;
+        document.body.classList.remove('is-master-admin'); let title = document.getElementById('top-bar-title'); if(title) title.innerText = currentProfile.nome_baba || "Pega o Baba"; let nomeBaba = document.getElementById('nome-baba-input'); if(nomeBaba) nomeBaba.value = currentProfile.nome_baba || ""; let pixIn = document.getElementById('chave-pix-input'); if (pixIn) pixIn.value = currentProfile.chave_pix || ""; if (typeof preencherDiaBabaConta === 'function') preencherDiaBabaConta(); let jogTime = document.getElementById('jogadores-por-time-input'); if(jogTime) jogTime.value = currentProfile.jogadores_por_time || 7;
         if (currentProfile.escudo_url) { let tEsc = document.getElementById('top-bar-escudo'); if(tEsc) { tEsc.src = currentProfile.escudo_url; tEsc.style.display = 'block'; } let pEsc = document.getElementById('preview-escudo'); if(pEsc) { pEsc.src = currentProfile.escudo_url; pEsc.style.display = 'block'; } } else { let tEsc = document.getElementById('top-bar-escudo'); if(tEsc) tEsc.style.display = 'none'; let pEsc = document.getElementById('preview-escudo'); if(pEsc) pEsc.style.display = 'none'; }
         let orgEmail = document.getElementById('organizer-email-label'); if(orgEmail && currentUser) orgEmail.innerText = currentUser.email; 
         carregarPreferenciasFinanceiras(); carregarElencoDaNuvem(); mudarAba('view-sorteio');
@@ -336,7 +336,7 @@ async function carregarElencoDaNuvem() {
         jogadores = data.map(j => ({ ...j, presente: estadoLocal[j.id]?.presente || false, ordemChegada: estadoLocal[j.id]?.ordemChegada || 0, pagou: estadoLocal[j.id]?.pagou || false, pagamentos_json: safeParse(j.pagamentos_json) || {} }));
         // A diária paga fica no caixa (banco), então vale em qualquer aparelho mesmo sem o registro local.
         jogadores.forEach(j => { if (j.tipo === 'Convidado' && diariaDoConvidado(j)) j.pagou = true; });
-        if(dbStatus) { dbStatus.innerText = "Online"; dbStatus.style.backgroundColor = "var(--supabase)"; } atualizarListas(); atualizarFinanceiro(); await checarPartidaAtivaAdmin();
+        if(dbStatus) { dbStatus.innerText = "Online"; dbStatus.style.backgroundColor = "var(--supabase)"; } atualizarListas(); atualizarFinanceiro(); if (typeof carregarListaPresenca === 'function') carregarListaPresenca(); await checarPartidaAtivaAdmin();
     } catch(err) { if(dbStatus) { dbStatus.innerText = "Off-line"; dbStatus.style.backgroundColor = "var(--danger)"; } }
 }
 
@@ -480,7 +480,7 @@ async function alternarPagamentoDiaria(indexArray) {
             let ontem = dataLocalDe(Date.now() - 24 * 60 * 60 * 1000); let ehDoConvidado = (c) => ehDiariaConvidado(c) && c.jogador_id === j.id && (c.data || '') >= ontem;
             let erro = await alterarCaixaNaNuvem(lista => {
                 for (let i = lista.length - 1; i >= 0; i--) if (ehDoConvidado(lista[i])) lista.splice(i, 1);
-                if (vaiPagar && valorDiaria > 0) lista.push({ id: Date.now(), desc: `Diária de convidado - ${j.nome}`, valor: valorDiaria, tipo: 'diario', operacao: 'entrada', data: hojeLocal(), categoria: 'diaria', jogador_id: j.id });
+                if (vaiPagar && valorDiaria > 0) lista.push({ id: Date.now(), desc: `Diária de convidado - ${j.nome}`, valor: valorDiaria, tipo: 'diario', operacao: 'entrada', data: hojeLocal(), categoria: 'diaria', jogador_id: j.id, jogador_nome: j.nome, responsavel_id: j.responsavel_id || null });
             });
             if (erro) return alert("Não foi possível salvar a diária no caixa. Verifique a internet e tente de novo.");
         } finally { window.alterandoDiaria = false; }
