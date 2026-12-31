@@ -11,7 +11,9 @@ function abrirCartaoHistorico(index) {
 function fecharCartaoHistorico() { let m = document.getElementById('modal-cartao-hist'); if (m) m.style.display = 'none'; window.cartaoHist = null; }
 
 function nomesDoTimeNoJogo(jogo, idTime, lado) {
-    let nomes = (typeof jogadoresDoTimeEmQuadra === 'function' ? jogadoresDoTimeEmQuadra(idTime) : []).map(x => x.nome);
+    // jogos novos guardam quem estava em quadra; nos antigos, usa o time como está agora
+    let salvos = jogo['escalacao_' + lado];
+    let nomes = (Array.isArray(salvos) && salvos.length) ? [...salvos] : (typeof jogadoresDoTimeEmQuadra === 'function' ? jogadoresDoTimeEmQuadra(idTime) : []).map(x => x.nome);
     // garante quem fez gol ou deu assistência nesse jogo, mesmo que o time tenha mudado depois
     (jogo['gols_' + lado] || []).concat(jogo['assist_' + lado] || []).forEach(n => { if (n && !nomes.includes(n)) nomes.push(n); });
     return nomes.sort((a, b) => a.localeCompare(b));
@@ -26,8 +28,12 @@ function renderizarCartaoHistorico() {
     let st = window.cartaoHist; let jogo = st && window.jogosDaRodada[st.index]; if (!jogo) return fecharCartaoHistorico();
     let box = document.getElementById('cartao-hist-conteudo');
     let cores = [['amarelo', '🟨 Amarelo'], ['azul', '🟦 Azul'], ['vermelho', '🟥 Vermelho']];
-    let lado = (id, l, nome) => `<p class="kicker-perfil">${escapeHTML(nome)}</p><div class="lp-chips">${nomesDoTimeNoJogo(jogo, id, l).map(n =>
-        `<button type="button" class="lp-chip" onclick="lancarCartaoHistorico(${JSON.stringify(n).replace(/"/g, '&quot;')}, ${id})">${escapeHTML(n)}</button>`).join('') || '<span class="pres-dica">Sem jogadores.</span>'}</div>`;
+    const chip = (n, id) => `<button type="button" class="lp-chip" onclick="lancarCartaoHistorico(${JSON.stringify(n).replace(/"/g, '&quot;')}, ${id})">${escapeHTML(n)}</button>`;
+    let doJogo = [...nomesDoTimeNoJogo(jogo, jogo.equipe_a_id, 'a'), ...nomesDoTimeNoJogo(jogo, jogo.equipe_b_id, 'b')];
+    let todosDoDia = typeof nomesDaRodada === 'function' ? nomesDaRodada() : [];
+    let lado = (id, l, nome) => { let lista = nomesDoTimeNoJogo(jogo, id, l); let outros = todosDoDia.filter(n => !doJogo.includes(n));
+        return `<p class="kicker-perfil">${escapeHTML(nome)}</p><div class="lp-chips">${lista.map(n => chip(n, id)).join('') || '<span class="pres-dica">Sem jogadores.</span>'}</div>
+        ${outros.length ? `<details class="cartao-outros"><summary>+ Outro jogador do dia</summary><div class="lp-chips">${outros.map(n => chip(n, id)).join('')}</div></details>` : ''}`; };
     let atuais = (jogo.cartoes || []).map((c, i) => `<div class="lp-conv">${EMOJI_CARTAO[c.cor] || ''} <strong>${escapeHTML(c.nome)}</strong> <small>${escapeHTML(c.time === jogo.equipe_a_id ? jogo.equipe_a_nome : jogo.equipe_b_nome)}</small><button type="button" class="lp-x" onclick="tirarCartaoHistorico(${i})">✕ tirar</button></div>`).join('');
     box.innerHTML = `<h3 class="ficha-nome" style="font-size:24px;">🟨 Cartões do jogo</h3>
         <p class="pres-dica" style="margin-top:0;">${escapeHTML(jogo.equipe_a_nome)} ${jogo.gols_a.length} x ${jogo.gols_b.length} ${escapeHTML(jogo.equipe_b_nome)}</p>

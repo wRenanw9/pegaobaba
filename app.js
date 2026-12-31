@@ -1428,7 +1428,9 @@ async function adicionarJogoNaSumula() {
             await customAlert("⚖️ Empate", `Pela vantagem da pontuação na fase de grupos, o <strong>${nomeVantagem}</strong> ${consequencia}.`, "Entendi", "var(--primary)");
         }
 
-        window.jogosDaRodada.push({ equipe_a_id: idA, equipe_a_nome: nomeA, gols_a: gaList, equipe_b_id: idB, equipe_b_nome: nomeB, gols_b: gbList, penaltis_vencedor: vencedorPenaltisId, vantagem_vencedor: vantagemVencedorId });
+        window.jogosDaRodada.push({ equipe_a_id: idA, equipe_a_nome: nomeA, gols_a: gaList, equipe_b_id: idB, equipe_b_nome: nomeB, gols_b: gbList, penaltis_vencedor: vencedorPenaltisId, vantagem_vencedor: vantagemVencedorId,
+            // quem estava em quadra em cada time neste jogo (para lançar cartão depois, mesmo que os times mudem)
+            escalacao_a: jogadoresDoTimeEmQuadra(idA).map(x => x.nome), escalacao_b: jogadoresDoTimeEmQuadra(idB).map(x => x.nome) });
         { let jg = window.jogosDaRodada[window.jogosDaRodada.length - 1]; let aA = [...garantirAssistTemp('A')]; let aB = [...garantirAssistTemp('B')];
           if (aA.some(x => x) || aB.some(x => x)) { jg.assist_a = aA; jg.assist_b = aB; }
           let cts = (window.cartoesTemp || []).map(c => ({ nome: c.nome, cor: c.cor, time: c.lado === 'A' ? idA : idB })); if (cts.length) jg.cartoes = cts; }
