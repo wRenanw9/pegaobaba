@@ -5,11 +5,10 @@
 // que entrega só nomes, posições e súmulas — nunca notas ou pagamentos.
 // =====================================================================
 
-window.rankEstado = { periodo: 'ano', aba: 'gols', quem: 'todos', dados: null, carregando: false, erro: null };
+window.rankEstado = { periodo: 'ano', aba: 'gols', quem: 'mensalistas', dados: null, carregando: false, erro: null };
 
 const RANK_ABAS = [
-    ['gols', '⚽ Artilharia'], ['assist', '🅰️ Assistências'], ['ga', '🔥 Gols + Assist.'],
-    ['craque', '👑 Craques'], ['babas', '📅 Presença'], ['cartoes', '🟨 Cartões'], ['duelo', '⚔️ Duelo X1']
+    ['gols', '⚽ Artilharia'], ['assist', '🅰️ Assistências'], ['cartoes', '🟨 Cartões']
 ];
 const RANK_PERIODOS = [['mes', 'Mês'], ['ano', 'Ano'], ['carreira', 'Carreira']];
 const SIGLA_POS = { Goleiro: 'GOL', Zagueiro: 'ZAG', Lateral: 'LAT', Meia: 'MEI', Atacante: 'ATA' };
@@ -148,8 +147,7 @@ function renderizarRanking() {
     let box = document.getElementById(window.rankAlvo || 'ranking-conteudo'); if (!box) return; let est = window.rankEstado;
     let chipsPer = RANK_PERIODOS.map(([k, r]) => `<button type="button" class="chip-rank ${est.periodo === k ? 'ativo' : ''}" onclick="mudarPeriodoRanking('${k}')">${r}</button>`).join('');
     let chipsAba = RANK_ABAS.map(([k, r]) => `<button type="button" class="chip-rank ${est.aba === k ? 'ativo' : ''}" onclick="mudarAbaRanking('${k}')">${r}</button>`).join('');
-    let chipsQuem = [['todos', 'Todos'], ['mensalistas', 'Só mensalistas']].map(([k, r]) => `<button type="button" class="chip-rank ${est.quem === k ? 'ativo' : ''}" onclick="window.rankEstado.quem='${k}'; renderizarRanking()">${r}</button>`).join('');
-    let topo = `<div class="rank-chips">${chipsPer}<span class="rank-sep"></span>${chipsQuem}</div><div class="rank-chips rank-abas">${chipsAba}</div>`;
+    let topo = `<div class="rank-chips">${chipsPer}</div><div class="rank-chips rank-abas">${chipsAba}</div>`;
     if (est.erro) {
         box.innerHTML = topo + `<p class="rank-vazio">${window.isModoPublico ? 'O ranking ainda não está disponível para este baba.' : 'Não foi possível carregar o histórico. Verifique a internet.'}</p>`; return;
     }
@@ -165,7 +163,7 @@ function renderizarRanking() {
     let pos = 0, ultimo = null;
     let linhas = ord.map((s, i) => {
         if (valor(s) !== ultimo) { pos = i + 1; ultimo = valor(s); }
-        let extra = chave === 'cartoes' ? `<span class="rank-extra">${s.amarelo ? '🟨' + s.amarelo : ''} ${s.azul ? '🟦' + s.azul : ''} ${s.vermelho ? '🟥' + s.vermelho : ''}</span>` : (chave === 'gols' ? `<span class="rank-extra">${s.babas} baba${s.babas === 1 ? '' : 's'} · ${s.media.toFixed(1).replace('.', ',')}/baba</span>` : '');
+        let extra = chave === 'cartoes' ? `<span class="rank-extra">${s.amarelo ? '🟨' + s.amarelo : ''} ${s.azul ? '🟦' + s.azul : ''} ${s.vermelho ? '🟥' + s.vermelho : ''}</span>` : '';
         return `<tr class="rank-linha" onclick="abrirPerfilJogador('${escapeJS(s.nome)}')"><td class="rank-pos ${pos <= 3 ? 'top' + pos : ''}">${pos}º</td><td><span class="rank-nome">${escapeHTML(s.nome)} ${seloJogador(elenco[s.nome])}</span>${extra}</td><td class="rank-valor">${valor(s)}</td></tr>`;
     }).join('');
     box.innerHTML = topo + `<table class="tabela-stats tabela-rank"><thead><tr><th style="width:40px;">#</th><th>Jogador</th><th style="width:70px; text-align:center;">${rotulo}</th></tr></thead><tbody>${linhas}</tbody></table><p class="rank-dica">Toque no nome para ver a carta do jogador.</p>`;
