@@ -396,3 +396,7 @@ body, :root[data-theme] body { background-color: var(--black); }
 .tag-craque { font-size: 11px; font-weight: 700; color: var(--gold-l); border: 1px solid var(--linha-ouro); border-radius: 999px; padding: 1px 6px; margin-right: 4px; }
 .tabela-rank td:nth-child(2), .tabela-rank th:nth-child(2) { text-align: left; }
 .modal-content h3.perfil-titulo { text-align: left; border-bottom: none; padding-bottom: 0; font-size: 34px; margin: 0 0 12px; }
+.selo-jog { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-family: var(--f-body); font-size: 10px; font-weight: 700; letter-spacing: .02em; text-transform: none; line-height: 1.5; }
+.selo-jog.conv { background: rgba(155, 123, 224, 0.18); border: 1px solid rgba(155, 123, 224, 0.5); color: #C8B6F2; }
+.selo-jog.saiu { background: #1E1E20; border: 1px solid #3A3A3D; color: var(--text-muted); }
+.rank-sep { width: 1px; background: var(--border); margin: 2px 4px; }
