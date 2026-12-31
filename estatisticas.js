@@ -1,0 +1,241 @@
+// =====================================================================
+// RANKING, PÁGINA DO JOGADOR (carta + conquistas) E DUELO X1
+// Os números saem das partidas (gols, assistências, cartões) e das presenças.
+// Organizador: lê direto do banco. Jogador (pelo código): função estatisticas_baba no Supabase,
+// que entrega só nomes, posições e súmulas — nunca notas ou pagamentos.
+// =====================================================================
+
+window.rankEstado = { periodo: 'ano', aba: 'gols', dados: null, carregando: false, erro: null };
+
+const RANK_ABAS = [
+    ['gols', '⚽ Artilharia'], ['assist', '🅰️ Assistências'], ['ga', '🔥 Gols + Assist.'],
+    ['craque', '👑 Craques'], ['babas', '📅 Presença'], ['cartoes', '🟨 Cartões'], ['duelo', '⚔️ Duelo X1']
+];
+const RANK_PERIODOS = [['mes', 'Mês'], ['ano', 'Ano'], ['carreira', 'Carreira']];
+const SIGLA_POS = { Goleiro: 'GOL', Zagueiro: 'ZAG', Lateral: 'LAT', Meia: 'MEI', Atacante: 'ATA' };
+
+function rankParse(v) { if (v == null) return null; if (typeof v === 'string') { try { return JSON.parse(v); } catch (e) { return null; } } return v; }
+
+// ---------- carregar dados ----------
+async function carregarDadosRanking() {
+    if (window.isModoPublico) {
+        let codigo = window.codigoPublico || ((document.getElementById('codigo-baba-input') || {}).value || '').trim().toUpperCase();
+        const { data, error } = await db.rpc('estatisticas_baba', { codigo });
+        if (error || !data) throw new Error(error ? error.message : 'sem dados');
+        let d = rankParse(data) || {};
+        return { partidas: (d.partidas || []).map(p => ({ id: p.id, data: p.data, jogos: rankParse(p.jogos) || [], times: rankParse(p.times) || null })),
+                 presencas: (d.presencas || []).map(x => ({ p: x.p, j: x.j })), jogadores: d.jogadores || [] };
+    }
+    if (!currentUser) throw new Error('sem usuário');
+    const buscarTodos = async (montar) => { let todos = []; for (let de = 0; ; de += 1000) { const { data, error } = await montar().range(de, de + 999); if (error) throw error; todos.push(...(data || [])); if (!data || data.length < 1000) break; } return todos; };
+    const partidas = await buscarTodos(() => db.from('partidas').select('id, data_sorteio, jogos_json, times_json').eq('user_id', currentUser.id).order('id'));
+    let ids = partidas.map(p => p.id); let pres = [];
+    for (let i = 0; i < ids.length; i += 100) pres.push(...await buscarTodos(() => db.from('presencas').select('partida_id, jogador_id').in('partida_id', ids.slice(i, i + 100)).order('id')));
+    // A rodada em andamento ainda não tem presenças gravadas: usa os times da memória.
+    let mapa = partidas.map(p => ({ id: p.id, data: p.data_sorteio, jogos: rankParse(p.jogos_json) || [], times: rankParse(p.times_json) || null }));
+    let atual = mapa.find(p => p.id === window.partidaAtualId); if (atual) { atual.jogos = window.jogosDaRodada || atual.jogos; atual.times = window.timesSorteadosObjs || atual.times; }
+    return { partidas: mapa, presencas: pres.map(x => ({ p: x.partida_id, j: x.jogador_id })), jogadores: (jogadores || []).map(j => ({ id: j.id, nome: j.nome, posicao: j.posicao, tipo: j.tipo })) };
+}
+
+// ---------- calcular ----------
+function partidaNoPeriodo(p, periodo, agora) {
+    if (periodo === 'carreira') return true; let d = new Date(p.data); if (isNaN(d)) return false;
+    if (periodo === 'ano') return d.getFullYear() === agora.getFullYear();
+    return d.getFullYear() === agora.getFullYear() && d.getMonth() === agora.getMonth();
+}
+function vazioStats(nome) { return { nome, gols: 0, assist: 0, babas: 0, craque: 0, amarelo: 0, azul: 0, vermelho: 0, hat: 0, porBaba: [] }; }
+
+// Resumo de cada baba (partida do dia): quem esteve, gols, assistências, cartões e craque.
+function resumirBabas(dados) {
+    let nomePorId = {}; (dados.jogadores || []).forEach(j => nomePorId[j.id] = j.nome);
+    let presPorPartida = {}; (dados.presencas || []).forEach(x => { let n = nomePorId[x.j]; if (!n) return; (presPorPartida[x.p] = presPorPartida[x.p] || new Set()).add(n); });
+    return (dados.partidas || []).map(p => {
+        let jogos = (p.jogos || []).filter(j => j && j.tipo !== 'modo'); let g = {}, a = {}, c = {};
+        let presentes = new Set(presPorPartida[p.id] || []);
+        if (presentes.size === 0 && Array.isArray(p.times)) p.times.forEach(t => (t.jogadores || []).forEach(j => j && j.nome && presentes.add(j.nome)));
+        jogos.forEach(j => {
+            if (j.tipo === 'ajuste') { if (j.jogador) g[j.jogador] = (g[j.jogador] || 0) + (parseInt(j.gols) || 0); return; }
+            [...(j.gols_a || []), ...(j.gols_b || [])].forEach(n => { if (n && n !== 'Gol Contra') g[n] = (g[n] || 0) + 1; });
+            [...(j.assist_a || []), ...(j.assist_b || [])].forEach(n => { if (n) a[n] = (a[n] || 0) + 1; });
+            (j.cartoes || []).forEach(ct => { if (!ct || !ct.nome) return; c[ct.nome] = c[ct.nome] || { amarelo: 0, azul: 0, vermelho: 0 }; if (c[ct.nome][ct.cor] != null) c[ct.nome][ct.cor]++; });
+        });
+        let teveJogo = jogos.some(j => j.tipo !== 'ajuste');
+        Object.keys(g).forEach(n => presentes.add(n)); Object.keys(a).forEach(n => presentes.add(n));
+        // Craque automático: mais gols + assistências no dia (desempate: mais gols). Empate total = todos.
+        let craques = []; let melhor = 0, melhorG = 0;
+        presentes.forEach(n => { let ga = (g[n] || 0) + (a[n] || 0); if (ga > melhor || (ga === melhor && (g[n] || 0) > melhorG)) { melhor = ga; melhorG = g[n] || 0; craques = [n]; } else if (ga === melhor && (g[n] || 0) === melhorG && ga > 0) craques.push(n); });
+        if (melhor === 0) craques = [];
+        return { id: p.id, data: p.data, presentes, g, a, c, craques, teveJogo };
+    }).filter(b => b.teveJogo || b.presentes.size > 0);
+}
+
+function montarEstatisticas(babas, periodo) {
+    let agora = new Date(); let st = {};
+    babas.filter(b => partidaNoPeriodo(b, periodo, agora)).forEach(b => {
+        b.presentes.forEach(n => {
+            let s = st[n] = st[n] || vazioStats(n); let gg = b.g[n] || 0, aa = b.a[n] || 0, cc = b.c[n] || { amarelo: 0, azul: 0, vermelho: 0 };
+            let craque = b.craques.includes(n);
+            s.babas++; s.gols += gg; s.assist += aa; s.amarelo += cc.amarelo; s.azul += cc.azul; s.vermelho += cc.vermelho; if (craque) s.craque++; if (gg >= 3) s.hat++;
+            s.porBaba.push({ id: b.id, data: b.data, g: gg, a: aa, craque, c: cc });
+        });
+    });
+    Object.values(st).forEach(s => { s.ga = s.gols + s.assist; s.cartoes = s.amarelo + s.azul + s.vermelho; s.media = s.babas ? s.gols / s.babas : 0; s.porBaba.sort((x, y) => new Date(y.data) - new Date(x.data)); });
+    return st;
+}
+
+// Overall (40 a 99) pela fase recente: últimos 8 babas do grupo. Não usa a nota do organizador.
+function calcularOverall(babas, nome, posicao) {
+    let recentes = [...babas].sort((x, y) => new Date(y.data) - new Date(x.data)).slice(0, 8); if (recentes.length === 0) return 50;
+    let jogou = recentes.filter(b => b.presentes.has(nome)); let n = jogou.length; if (n === 0) return 50;
+    let gols = 0, ass = 0, crq = 0, ama = 0, verm = 0;
+    jogou.forEach(b => { gols += b.g[nome] || 0; ass += b.a[nome] || 0; if (b.craques.includes(nome)) crq++; let c = b.c[nome]; if (c) { ama += c.amarelo; verm += c.vermelho + c.azul; } });
+    let freq = n / recentes.length; let gpb = gols / n, apb = ass / n, crqRate = crq / n;
+    let ovr = posicao === 'Goleiro'
+        ? 64 + 16 * freq + 8 * Math.min(crqRate * 2, 1) + 5 * Math.min(apb, 1) + 4 * Math.min(gpb, 1)
+        : 52 + 22 * Math.min(gpb / 2, 1) + 10 * Math.min(apb / 1.5, 1) + 9 * freq + 6 * Math.min(crqRate * 2, 1);
+    ovr -= 1.5 * ama + 4 * verm;
+    return Math.max(40, Math.min(99, Math.round(ovr)));
+}
+
+// ---------- tela: ranking ----------
+async function carregarRanking(forcar) {
+    let box = document.getElementById('ranking-conteudo'); if (!box) return;
+    if (window.rankEstado.carregando) return;
+    if (!window.rankEstado.dados || forcar) {
+        window.rankEstado.carregando = true; box.innerHTML = '<p class="rank-vazio">Buscando histórico...</p>';
+        try { window.rankEstado.dados = await carregarDadosRanking(); window.rankEstado.erro = null; }
+        catch (e) { window.rankEstado.erro = e.message || String(e); window.rankEstado.dados = null; }
+        window.rankEstado.carregando = false;
+    }
+    renderizarRanking();
+}
+function nomesDoElenco() { let d = window.rankEstado.dados; let m = {}; (d && d.jogadores || []).forEach(j => { if (j.tipo !== 'Convidado') m[j.nome] = j; }); return m; }
+
+function renderizarRanking() {
+    let box = document.getElementById('ranking-conteudo'); if (!box) return; let est = window.rankEstado;
+    let chipsPer = RANK_PERIODOS.map(([k, r]) => `<button type="button" class="chip-rank ${est.periodo === k ? 'ativo' : ''}" onclick="mudarPeriodoRanking('${k}')">${r}</button>`).join('');
+    let chipsAba = RANK_ABAS.map(([k, r]) => `<button type="button" class="chip-rank ${est.aba === k ? 'ativo' : ''}" onclick="mudarAbaRanking('${k}')">${r}</button>`).join('');
+    let topo = `<div class="rank-chips">${chipsPer}</div><div class="rank-chips rank-abas">${chipsAba}</div>`;
+    if (est.erro) {
+        box.innerHTML = topo + `<p class="rank-vazio">${window.isModoPublico ? 'O ranking ainda não está disponível para este baba.' : 'Não foi possível carregar o histórico. Verifique a internet.'}</p>`; return;
+    }
+    if (!est.dados) { box.innerHTML = topo; return; }
+    let babas = resumirBabas(est.dados); window.rankBabas = babas;
+    let st = montarEstatisticas(babas, est.periodo); let elenco = nomesDoElenco();
+    let lista = Object.values(st).filter(s => elenco[s.nome]);
+    if (est.aba === 'duelo') { box.innerHTML = topo + htmlDuelo(lista, elenco); return; }
+    let chave = est.aba; let valor = (s) => s[chave];
+    let ord = lista.filter(s => valor(s) > 0).sort((x, y) => valor(y) - valor(x) || (chave === 'gols' ? y.assist - x.assist : y.gols - x.gols) || x.nome.localeCompare(y.nome));
+    if (ord.length === 0) { box.innerHTML = topo + '<p class="rank-vazio">Ninguém pontuou nesse período ainda.</p>'; return; }
+    let rotulo = { gols: 'Gols', assist: 'Assist.', ga: 'G+A', craque: 'Craque', babas: 'Babas', cartoes: 'Cartões' }[chave];
+    let pos = 0, ultimo = null;
+    let linhas = ord.map((s, i) => {
+        if (valor(s) !== ultimo) { pos = i + 1; ultimo = valor(s); }
+        let extra = chave === 'cartoes' ? `<span class="rank-extra">${s.amarelo ? '🟨' + s.amarelo : ''} ${s.azul ? '🟦' + s.azul : ''} ${s.vermelho ? '🟥' + s.vermelho : ''}</span>` : (chave === 'gols' ? `<span class="rank-extra">${s.babas} baba${s.babas === 1 ? '' : 's'} · ${s.media.toFixed(1).replace('.', ',')}/baba</span>` : '');
+        return `<tr class="rank-linha" onclick="abrirPerfilJogador('${escapeJS(s.nome)}')"><td class="rank-pos ${pos <= 3 ? 'top' + pos : ''}">${pos}º</td><td><span class="rank-nome">${escapeHTML(s.nome)}</span>${extra}</td><td class="rank-valor">${valor(s)}</td></tr>`;
+    }).join('');
+    box.innerHTML = topo + `<table class="tabela-stats tabela-rank"><thead><tr><th style="width:40px;">#</th><th>Jogador</th><th style="width:70px; text-align:center;">${rotulo}</th></tr></thead><tbody>${linhas}</tbody></table><p class="rank-dica">Toque no nome para ver a carta do jogador.</p>`;
+}
+function mudarPeriodoRanking(p) { window.rankEstado.periodo = p; renderizarRanking(); }
+function mudarAbaRanking(a) { window.rankEstado.aba = a; renderizarRanking(); }
+
+// ---------- duelo X1 ----------
+function htmlDuelo(lista, elenco) {
+    let nomes = Object.keys(elenco).sort((a, b) => a.localeCompare(b));
+    let d = window.rankEstado; if (!d.dueloA || !elenco[d.dueloA]) d.dueloA = nomes[0]; if (!d.dueloB || !elenco[d.dueloB] || d.dueloB === d.dueloA) d.dueloB = nomes.find(n => n !== d.dueloA);
+    if (!d.dueloA || !d.dueloB) return '<p class="rank-vazio">Precisa de pelo menos 2 jogadores no elenco.</p>';
+    const opcoes = (sel) => nomes.map(n => `<option value="${escapeHTML(n)}" ${n === sel ? 'selected' : ''}>${escapeHTML(n)}</option>`).join('');
+    let por = {}; lista.forEach(s => por[s.nome] = s); let A = por[d.dueloA] || vazioStats(d.dueloA), B = por[d.dueloB] || vazioStats(d.dueloB);
+    [A, B].forEach(s => { s.ga = s.gols + s.assist; s.media = s.babas ? s.gols / s.babas : 0; s.cartoes = s.amarelo + s.azul + s.vermelho; });
+    let ovA = calcularOverall(window.rankBabas, A.nome, (elenco[A.nome] || {}).posicao), ovB = calcularOverall(window.rankBabas, B.nome, (elenco[B.nome] || {}).posicao);
+    let itens = [['Overall', ovA, ovB], ['Gols', A.gols, B.gols], ['Assistências', A.assist, B.assist], ['Gols + Assist.', A.ga, B.ga], ['Babas jogados', A.babas, B.babas], ['Vezes craque', A.craque, B.craque], ['Gols por baba', +A.media.toFixed(1), +B.media.toFixed(1)], ['Cartões', A.cartoes, B.cartoes, true]];
+    let placarA = 0, placarB = 0;
+    let barras = itens.map(([r, a, b, menor]) => {
+        let tot = (a + b) || 1; let venceA = menor ? a < b : a > b, venceB = menor ? b < a : b > a; if (venceA) placarA++; if (venceB) placarB++;
+        let fmt = (v) => String(v).replace('.', ',');
+        return `<div class="duelo-item"><div class="duelo-rot"><span class="${venceA ? 'vence' : ''}">${fmt(a)}</span><em>${r}</em><span class="${venceB ? 'vence' : ''}">${fmt(b)}</span></div><div class="duelo-barra"><i style="width:${(a / tot) * 100}%"></i><b style="width:${(b / tot) * 100}%"></b></div></div>`;
+    }).join('');
+    return `<div class="duelo-sel"><select onchange="window.rankEstado.dueloA=this.value; renderizarRanking()">${opcoes(d.dueloA)}</select><span>X</span><select onchange="window.rankEstado.dueloB=this.value; renderizarRanking()">${opcoes(d.dueloB)}</select></div>
+        <div class="duelo-placar"><span>${placarA}</span><small>quesitos vencidos</small><span>${placarB}</span></div>${barras}`;
+}
+
+// ---------- página do jogador ----------
+function conquistasDoJogador(s, posicao) {
+    return [
+        ['⚽', 'Hat-trick', '3+ gols em um mesmo baba', s.hat > 0, s.hat ? s.hat + 'x' : ''],
+        ['👑', 'Rei do Baba', 'Craque do baba (mais gols + assistências do dia)', s.craque > 0, s.craque ? s.craque + 'x' : ''],
+        ['🎯', 'Artilheiro Nato', '5+ gols no período', s.gols >= 5, s.gols + ' gols'],
+        ['💯', 'Clube dos 10', '10+ gols no período', s.gols >= 10, s.gols + ' gols'],
+        ['🅰️', 'Garçom Fino', '3+ assistências', s.assist >= 3, s.assist + ' ass.'],
+        ['🔥', 'Em Chamas', 'Média de 2+ gols por baba (mín. 2 babas)', s.babas >= 2 && s.media >= 2, s.media.toFixed(1).replace('.', ',') + '/baba'],
+        ['🧤', 'Paredão', 'Goleiro do baba', posicao === 'Goleiro', ''],
+        ['🏃', 'Fominha', '3+ babas jogados', s.babas >= 3, s.babas + ' babas'],
+        ['🏛️', 'Dono da Camisa', '10+ babas jogados', s.babas >= 10, s.babas + ' babas'],
+        ['🕊️', 'Fair Play', '3+ babas sem nenhum cartão', s.babas >= 3 && s.cartoes === 0, '0 cartões'],
+        ['🟨', 'Casca Grossa', 'Tomou cartão amarelo', s.amarelo > 0, s.amarelo ? s.amarelo + 'x' : ''],
+        ['🟥', 'Ganhou a Rua', 'Tomou cartão vermelho ou azul', s.vermelho + s.azul > 0, (s.vermelho + s.azul) ? (s.vermelho + s.azul) + 'x' : '']
+    ];
+}
+function posicaoNoRanking(st, nome, chave) {
+    let lista = Object.values(st).filter(s => s[chave] > 0).sort((a, b) => b[chave] - a[chave]); let me = st[nome]; if (!me || !me[chave]) return null;
+    return 1 + lista.filter(s => s[chave] > me[chave]).length;
+}
+
+window.perfilPeriodo = 'ano';
+function abrirPerfilJogador(nome) { window.perfilNome = nome; renderizarPerfilJogador(); let m = document.getElementById('modal-perfil-jogador'); if (m) { m.style.display = 'flex'; m.scrollTop = 0; } }
+function fecharPerfilJogador() { let m = document.getElementById('modal-perfil-jogador'); if (m) m.style.display = 'none'; }
+function mudarPeriodoPerfil(p) { window.perfilPeriodo = p; renderizarPerfilJogador(); }
+
+function renderizarPerfilJogador() {
+    let box = document.getElementById('perfil-jogador-conteudo'); if (!box || !window.rankBabas) return;
+    let nome = window.perfilNome; let elenco = nomesDoElenco(); let j = elenco[nome] || { nome, posicao: '' };
+    let per = window.perfilPeriodo; let st = montarEstatisticas(window.rankBabas, per); let s = st[nome] || vazioStats(nome);
+    s.ga = s.gols + s.assist; s.media = s.babas ? s.gols / s.babas : 0; s.cartoes = s.amarelo + s.azul + s.vermelho;
+    let ovr = calcularOverall(window.rankBabas, nome, j.posicao); let tier = ovr >= 90 ? 'tier-destaque' : ovr >= 80 ? 'tier-ouro' : 'tier-base';
+    let iniciais = nome.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+    let fmt = (v) => String(v).replace('.', ',');
+    let stat = (v, r) => `<div><b>${v}</b><span>${r}</span></div>`;
+    let rotPer = { mes: 'do mês', ano: 'de ' + new Date().getFullYear(), carreira: 'da carreira' }[per];
+    let posR = [['gols', 'na artilharia'], ['assist', 'nas assistências'], ['ga', 'em gols + assist.']].map(([k, r]) => { let p = posicaoNoRanking(Object.fromEntries(Object.entries(st).filter(([n]) => elenco[n])), nome, k); return p ? `${p}º ${r}` : null; }).filter(Boolean);
+    let conq = conquistasDoJogador(s, j.posicao); let qtdConq = conq.filter(c => c[3]).length;
+    let big = (v, r, cls) => `<div class="perfil-num ${cls || ''}"><b>${v}</b><span>${r}</span></div>`;
+    let ultimos = s.porBaba.slice(0, 8).map(b => {
+        let tags = (b.craque ? '<span class="tag-craque">👑 Craque</span>' : '') + (b.c.amarelo ? '🟨'.repeat(b.c.amarelo) : '') + (b.c.azul ? '🟦'.repeat(b.c.azul) : '') + (b.c.vermelho ? '🟥'.repeat(b.c.vermelho) : '');
+        let d = new Date(b.data); let dt = isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+        return `<tr><td>${dt}</td><td>${b.g || '–'}</td><td>${b.a || '–'}</td><td style="text-align:left;">${tags}</td></tr>`;
+    }).join('');
+    box.innerHTML = `
+        <div class="carta ${tier}">
+            <div class="carta-topo"><div class="carta-ovr">${ovr}<small>${SIGLA_POS[j.posicao] || ''}</small></div><div class="carta-sel">OVR</div></div>
+            <div class="carta-foto"><span>${escapeHTML(iniciais)}</span></div>
+            <div class="carta-nome">${escapeHTML(nome)}</div>
+            <div class="carta-stats">${stat(s.gols, 'GOL')}${stat(s.assist, 'AST')}${stat(s.ga, 'G+A')}${stat(s.craque, 'CRQ')}${stat(fmt(s.media.toFixed(1)), 'MÉD')}</div>
+            <div class="carta-leg">Overall da fase recente (últimos 8 babas)</div>
+        </div>
+        <p class="kicker-perfil">${escapeHTML(j.posicao || 'Jogador')}</p>
+        <h3 class="perfil-titulo">${escapeHTML(nome)}</h3>
+        <div class="rank-chips">${RANK_PERIODOS.map(([k, r]) => `<button type="button" class="chip-rank ${per === k ? 'ativo' : ''}" onclick="mudarPeriodoPerfil('${k}')">${r}</button>`).join('')}</div>
+        ${posR.length ? `<p class="perfil-posicoes">🏆 ${posR.join(' · ')} ${rotPer}</p>` : ''}
+        <div class="perfil-grid">
+            ${big(s.gols, 'Gols')}${big(s.assist, 'Assistências')}${big(s.babas, 'Babas jogados')}${big(s.craque, 'Vezes craque', 'ouro')}
+            ${big(fmt(s.media.toFixed(1)), 'Gols por baba')}${big(s.amarelo, 'Amarelos 🟨')}${big(s.azul, 'Azuis 🟦')}${big(s.vermelho, 'Vermelhos 🟥')}
+        </div>
+        <p class="kicker-perfil">Conquistas · ${qtdConq}/${conq.length}</p>
+        <div class="conquistas">${conq.map(([ic, n, d, ok, q]) => `<div class="conquista ${ok ? '' : 'bloq'}" title="${ok ? 'Desbloqueado!' : 'Bloqueado'}"><span class="c-ic">${ic}</span><b>${n}</b><small>${d}</small>${ok && q ? `<em>${q}</em>` : ''}</div>`).join('')}</div>
+        <p class="kicker-perfil">Últimos babas</p>
+        ${ultimos ? `<table class="tabela-stats perfil-tab"><thead><tr><th>Data</th><th>G</th><th>A</th><th style="text-align:left;">Destaques</th></tr></thead><tbody>${ultimos}</tbody></table>` : '<p class="rank-vazio">Ainda não tem babas registrados nesse período.</p>'}
+        <button type="button" class="btn-whatsapp" style="margin-top:18px;" onclick="compartilharPerfilJogador()">📱 Compartilhar no WhatsApp</button>`;
+    window.perfilResumo = { nome, s, per: rotPer, ovr, posR, posicao: j.posicao };
+}
+
+function compartilharPerfilJogador() {
+    let r = window.perfilResumo; if (!r) return; let s = r.s; let pl = (v, um, varios) => `${v} ${v === 1 ? um : varios}`;
+    let baba = (document.getElementById('top-bar-title') || {}).innerText || 'Pega o Baba';
+    let linhas = [`⚽ *${r.nome.toUpperCase()}* · ${baba}`, `⭐ Overall ${r.ovr}${r.posicao ? ' · ' + r.posicao : ''}`, `📅 Números ${r.per}`, '',
+        `⚽ ${pl(s.gols, 'gol', 'gols')}`, `🅰️ ${pl(s.assist, 'assistência', 'assistências')}`, `🔥 ${s.ga} G+A`, `🏟️ ${pl(s.babas, 'baba jogado', 'babas jogados')}`,
+        `📈 ${s.media.toFixed(1).replace('.', ',')} gols por baba`, `👑 ${s.craque}x craque do baba`];
+    if (r.posR.length) linhas.push('', `🏆 ${r.posR.join(' · ')}`);
+    let cod = window.isModoPublico ? window.codigoPublico : window.codigoAcessoAtual;
+    if (cod) linhas.push('', `👉 Veja o baba: ${location.origin}${location.pathname}?code=${cod}`);
+    window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
+}

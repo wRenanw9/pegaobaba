@@ -59,7 +59,7 @@ function getCorHex(corBase) {
     return map[corBase] || "#4f46e5";
 }
 
-window.timesSorteadosObjs = []; window.reservasSorteados = []; window.partidaSalva = true; window.jogosDaRodada = []; window.filaEquipes = []; window.custosDaRodada = []; window.despesasMensaisGlobais = []; window.isModoPublico = false; window.dataPartidaAtual = null; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.golsTempA = []; window.golsTempB = []; window.coringasAtivos = {}; window.modoCompeticaoAtual = 'rei'; window.faseTorneioTexto = ''; window.suprimirProximoEventoRealtime = false;
+window.timesSorteadosObjs = []; window.reservasSorteados = []; window.partidaSalva = true; window.jogosDaRodada = []; window.filaEquipes = []; window.custosDaRodada = []; window.despesasMensaisGlobais = []; window.isModoPublico = false; window.dataPartidaAtual = null; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.assistTempA = []; window.assistTempB = []; window.cartoesTemp = []; window.golsTempA = []; window.golsTempB = []; window.coringasAtivos = {}; window.modoCompeticaoAtual = 'rei'; window.faseTorneioTexto = ''; window.suprimirProximoEventoRealtime = false;
 window.coringasUltimaPartida = []; window.coringasContagem = {}; window.coringasRecusaram = [];
 window.cronometroRodando = false; window.cronometroInicioTimestamp = null; window.cronometroAcumuladoMs = 0; window.cronometroIntervalId = null;
 const RODADA_EXPIRA_MS = 6 * 24 * 60 * 60 * 1000; // 6 dias: tempo até uma rodada/partida ser considerada expirada
@@ -178,7 +178,7 @@ function mostrarAvisoSincronizacao(pendente) {
 
 function salvarEstadoCompleto() {
     if(window.isModoPublico) return;
-    try { localStorage.setItem('baba_full_state', JSON.stringify({ timesSorteadosObjs: window.timesSorteadosObjs, reservasSorteados: window.reservasSorteados, jogosDaRodada: window.jogosDaRodada, filaEquipes: window.filaEquipes, partidaSalva: window.partidaSalva, custosDaRodada: window.custosDaRodada, despesasMensaisGlobais: window.despesasMensaisGlobais, dataPartidaAtual: window.dataPartidaAtual, partidaAtualId: window.partidaAtualId, codigoAcessoAtual: window.codigoAcessoAtual, valorMensalistaAtual: document.getElementById('valor-mensalista').value, valorConvidadoAtual: document.getElementById('valor-convidado').value, golsTempA: window.golsTempA, golsTempB: window.golsTempB, coringasAtivos: window.coringasAtivos, coringasUltimaPartida: window.coringasUltimaPartida, coringasContagem: window.coringasContagem, coringasRecusaram: window.coringasRecusaram || [] })); } catch(e) {}
+    try { localStorage.setItem('baba_full_state', JSON.stringify({ timesSorteadosObjs: window.timesSorteadosObjs, reservasSorteados: window.reservasSorteados, jogosDaRodada: window.jogosDaRodada, filaEquipes: window.filaEquipes, partidaSalva: window.partidaSalva, custosDaRodada: window.custosDaRodada, despesasMensaisGlobais: window.despesasMensaisGlobais, dataPartidaAtual: window.dataPartidaAtual, partidaAtualId: window.partidaAtualId, codigoAcessoAtual: window.codigoAcessoAtual, valorMensalistaAtual: document.getElementById('valor-mensalista').value, valorConvidadoAtual: document.getElementById('valor-convidado').value, golsTempA: window.golsTempA, golsTempB: window.golsTempB, assistTempA: window.assistTempA || [], assistTempB: window.assistTempB || [], cartoesTemp: window.cartoesTemp || [], coringasAtivos: window.coringasAtivos, coringasUltimaPartida: window.coringasUltimaPartida, coringasContagem: window.coringasContagem, coringasRecusaram: window.coringasRecusaram || [] })); } catch(e) {}
 }
 
 function carregarEstadoCompleto() {
@@ -186,7 +186,7 @@ function carregarEstadoCompleto() {
     if(saved) {
         try {
             const state = JSON.parse(saved);
-            window.timesSorteadosObjs = state.timesSorteadosObjs || []; window.reservasSorteados = state.reservasSorteados || []; window.jogosDaRodada = state.jogosDaRodada || []; window.filaEquipes = state.filaEquipes || []; window.partidaSalva = state.partidaSalva !== undefined ? state.partidaSalva : true; window.custosDaRodada = state.custosDaRodada || []; window.despesasMensaisGlobais = state.despesasMensaisGlobais || []; window.dataPartidaAtual = state.dataPartidaAtual || null; window.partidaAtualId = state.partidaAtualId || null; window.codigoAcessoAtual = state.codigoAcessoAtual || null; window.golsTempA = state.golsTempA || []; window.golsTempB = state.golsTempB || []; window.coringasAtivos = state.coringasAtivos || {}; window.coringasUltimaPartida = state.coringasUltimaPartida || []; window.coringasContagem = state.coringasContagem || {}; window.coringasRecusaram = state.coringasRecusaram || [];
+            window.timesSorteadosObjs = state.timesSorteadosObjs || []; window.reservasSorteados = state.reservasSorteados || []; window.jogosDaRodada = state.jogosDaRodada || []; window.filaEquipes = state.filaEquipes || []; window.partidaSalva = state.partidaSalva !== undefined ? state.partidaSalva : true; window.custosDaRodada = state.custosDaRodada || []; window.despesasMensaisGlobais = state.despesasMensaisGlobais || []; window.dataPartidaAtual = state.dataPartidaAtual || null; window.partidaAtualId = state.partidaAtualId || null; window.codigoAcessoAtual = state.codigoAcessoAtual || null; window.golsTempA = state.golsTempA || []; window.assistTempA = state.assistTempA || []; window.assistTempB = state.assistTempB || []; window.cartoesTemp = state.cartoesTemp || []; window.golsTempB = state.golsTempB || []; window.coringasAtivos = state.coringasAtivos || {}; window.coringasUltimaPartida = state.coringasUltimaPartida || []; window.coringasContagem = state.coringasContagem || {}; window.coringasRecusaram = state.coringasRecusaram || [];
             
             window.modoCompeticaoAtual = modoDosJogos(window.jogosDaRodada);
             if (window.modoCompeticaoAtual === 'torneio') atualizarFilaTorneio();
@@ -219,7 +219,7 @@ function carregarEstadoCompleto() {
     }
 }
 
-function limparEstadoRodada() { window.timesSorteadosObjs = []; window.reservasSorteados = []; window.jogosDaRodada = []; window.filaEquipes = []; window.custosDaRodada = []; window.golsTempA = []; window.golsTempB = []; window.coringasAtivos = {}; window.coringasUltimaPartida = []; window.coringasContagem = {}; window.coringasRecusaram = []; window.dataPartidaAtual = null; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.partidaSalva = true; window.modoCompeticaoAtual = 'rei'; window.faseTorneioTexto = ''; localStorage.removeItem('baba_full_state'); }
+function limparEstadoRodada() { window.timesSorteadosObjs = []; window.reservasSorteados = []; window.jogosDaRodada = []; window.filaEquipes = []; window.custosDaRodada = []; window.assistTempA = []; window.assistTempB = []; window.cartoesTemp = []; window.golsTempA = []; window.golsTempB = []; window.coringasAtivos = {}; window.coringasUltimaPartida = []; window.coringasContagem = {}; window.coringasRecusaram = []; window.dataPartidaAtual = null; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.partidaSalva = true; window.modoCompeticaoAtual = 'rei'; window.faseTorneioTexto = ''; localStorage.removeItem('baba_full_state'); }
 // Limpeza semanal da lista de chegada. Não roda com baba em andamento (alguém marcou "Chegou" nas últimas 12 horas),
 // para não apagar a ordem de chegada se a página recarregar no meio do jogo.
 function checarReset24h() {
@@ -287,7 +287,7 @@ async function excluirUsuarioAdmin(uid) {
 async function atualizarAdminUser(uid) { let isAuth = document.getElementById(`auth-${uid}`).checked; let expDate = document.getElementById(`date-${uid}`).value || null; let msgSpan = document.getElementById(`msg-${uid}`); const { error } = await db.from('profiles').update({ is_authorized: isAuth, subscription_expires_at: expDate }).eq('id', uid); if (error) alert("Erro ao atualizar: " + error.message); else { if(msgSpan) msgSpan.innerText = "Salvo!"; setTimeout(() => { if(msgSpan) msgSpan.innerText = ""; }, 2000); } }
 
 async function acessarModoPublico() {
-    const codigoInput = document.getElementById('codigo-baba-input'); const codigo = codigoInput ? codigoInput.value.trim().toUpperCase() : ""; if(!codigo) return alert("Digite um código válido."); let authC = document.getElementById('auth-container'); if(authC) authC.style.display = 'none'; let appC = document.getElementById('app-container'); if(appC) { appC.style.display = 'block'; appC.classList.add('public-mode'); } let btnSairP = document.getElementById('btn-sair-publico'); if(btnSairP) btnSairP.style.display = 'block'; window.isModoPublico = true; let dbStatus = document.getElementById('status-db'); if(dbStatus) dbStatus.innerText = "Buscando Baba...";
+    const codigoInput = document.getElementById('codigo-baba-input'); const codigo = codigoInput ? codigoInput.value.trim().toUpperCase() : ""; if(!codigo) return alert("Digite um código válido."); window.codigoPublico = codigo; let authC = document.getElementById('auth-container'); if(authC) authC.style.display = 'none'; let appC = document.getElementById('app-container'); if(appC) { appC.style.display = 'block'; appC.classList.add('public-mode'); } let btnSairP = document.getElementById('btn-sair-publico'); if(btnSairP) btnSairP.style.display = 'block'; window.isModoPublico = true; let dbStatus = document.getElementById('status-db'); if(dbStatus) dbStatus.innerText = "Buscando Baba...";
     const { data: partida, error } = await db.from('partidas').select('*').eq('codigo_acesso', codigo).single(); if(error || !partida) { alert("Baba não encontrado ou código inválido."); sairModoPublico(); return; }
     if (partida.user_id) { const { data: prof } = await db.from('profiles').select('despesas_mensais_json').eq('id', partida.user_id).single(); window.despesasMensaisGlobais = prof ? (safeParse(prof.despesas_mensais_json) || []) : []; }
     if (partida.created_at) { if (new Date().getTime() - new Date(partida.created_at).getTime() > RODADA_EXPIRA_MS) { await customAlert("⚠️ Rodada Expirada", "Este jogo já foi encerrado pelo organizador há muito tempo.", "Sair", "var(--text-muted)"); sairModoPublico(); return; } }
@@ -317,7 +317,7 @@ async function checarPartidaAtivaAdmin() {
             let p = partidas[0];
             if (p.created_at && (Date.now() - new Date(p.created_at).getTime()) <= RODADA_EXPIRA_MS) { 
                 if (window.partidaAtualId === p.id && window.timesSorteadosObjs.length > 0) { let vPlac = document.getElementById('view-placares'); if(vPlac && vPlac.classList.contains('active')) renderizarSumula(); let vEst = document.getElementById('view-estatisticas'); if(vEst && vEst.classList.contains('active')) renderizarPainelDoDia(); let vFin = document.getElementById('view-financeiro'); if(vFin && vFin.classList.contains('active')) atualizarFinanceiro(); return; }
-                window.partidaAtualId = p.id; window.codigoAcessoAtual = p.codigo_acesso; window.jogosDaRodada = safeParse(p.jogos_json) || []; window.custosDaRodada = safeParse(p.custos_json) || []; window.filaEquipes = safeParse(p.fila_json) || []; window.golsTempA = []; window.golsTempB = [];
+                window.partidaAtualId = p.id; window.codigoAcessoAtual = p.codigo_acesso; window.jogosDaRodada = safeParse(p.jogos_json) || []; window.custosDaRodada = safeParse(p.custos_json) || []; window.filaEquipes = safeParse(p.fila_json) || []; window.assistTempA = []; window.assistTempB = []; window.cartoesTemp = []; window.golsTempA = []; window.golsTempB = [];
                 
                 window.modoCompeticaoAtual = modoDosJogos(window.jogosDaRodada);
 
@@ -924,7 +924,7 @@ async function sortearTimes(presentesBrutos, isAppend) {
 
 // Começo de uma rodada nova (sorteio ou BAVI): apaga times, súmula e partida atual da memória (o histórico no servidor fica).
 function zerarRodadaParaNovosTimes() {
-    window.timesSorteadosObjs = []; window.reservasSorteados = []; window.partidaSalva = false; window.partidaSalvaManual = false; window.jogosDaRodada = []; window.filaEquipes = []; window.golsTempA = []; window.golsTempB = []; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.coringasAtivos = {}; window.sincronizacaoPendente = false; let avisoSinc = document.getElementById("aviso-sincronizacao"); if (avisoSinc) avisoSinc.style.display = "none"; window.coringasUltimaPartida = []; window.coringasContagem = {}; window.coringasRecusaram = [];
+    window.timesSorteadosObjs = []; window.reservasSorteados = []; window.partidaSalva = false; window.partidaSalvaManual = false; window.jogosDaRodada = []; window.filaEquipes = []; window.assistTempA = []; window.assistTempB = []; window.cartoesTemp = []; window.golsTempA = []; window.golsTempB = []; window.partidaAtualId = null; window.codigoAcessoAtual = null; window.coringasAtivos = {}; window.sincronizacaoPendente = false; let avisoSinc = document.getElementById("aviso-sincronizacao"); if (avisoSinc) avisoSinc.style.display = "none"; window.coringasUltimaPartida = []; window.coringasContagem = {}; window.coringasRecusaram = [];
 }
 
 function renderizarResultadoSorteio() {
@@ -1245,7 +1245,7 @@ function competicaoEncerrada() { return torneioEncerrado() || baviEncerrado(); }
 
 function getCampeaoTorneio() { let p = getPodioTorneio(); return p ? p.campeao : null; }
 
-function limparGolsTemp(lado) { if(lado === 'A') window.golsTempA = []; else window.golsTempB = []; atualizarPlacarTempUI(); salvarEstadoCompleto(); }
+function limparGolsTemp(lado) { if(lado === 'A') { window.golsTempA = []; window.assistTempA = []; } else { window.golsTempB = []; window.assistTempB = []; } window.cartoesTemp = (window.cartoesTemp || []).filter(c => c.lado !== lado); atualizarPlacarTempUI(); salvarEstadoCompleto(); }
 
 async function checarTimesCompletosParaJogo() {
     if (window.modoCompeticaoAtual === 'bavi') return true; // BAVI: times montados pelo organizador, sem coringa
@@ -1274,27 +1274,77 @@ async function abrirModalGol(lado) {
     const timeObj = window.timesSorteadosObjs.find(t => t.id === selTimeId); if(!timeObj) return alert("Erro: Equipe não encontrada na memória do jogo.");
     const containerJogadores = document.getElementById('lista-jogadores-gol'); if(!containerJogadores) return alert("Lista de jogadores do modal não encontrada.");
     
-    let titMod = document.getElementById('titulo-modal-gol'); if(titMod) titMod.innerText = `Gol do(a) ${escapeHTML(timeObj.nome)}`;
+    let titMod = document.getElementById('titulo-modal-gol'); if(titMod) titMod.innerText = `Gol do(a) ${timeObj.nome}`; textoFecharModalGol('Cancelar');
     let htmlBotoes = ""; let jogadoresTime = [...timeObj.jogadores].sort((a,b) => (a.emCampo === false) - (b.emCampo === false) || (a.nome||"").localeCompare(b.nome||""));
-    jogadoresTime.forEach(j => { let banco = window.modoCompeticaoAtual === 'bavi' && j.emCampo === false; htmlBotoes += `<button class="btn-jogador-gol" ${banco ? 'style="opacity:0.6;"' : ''} onclick="registrarGol('${lado}', '${escapeJS(j.nome)}')">⚽ ${escapeHTML(j.nome)}${banco ? ' (banco)' : ''}</button>`; });
+    jogadoresTime.forEach(j => { let banco = window.modoCompeticaoAtual === 'bavi' && j.emCampo === false; htmlBotoes += `<button class="btn-jogador-gol" ${banco ? 'style="opacity:0.6;"' : ''} onclick="registrarGol('${lado}', '${escapeJS(j.nome)}', ${selTimeId})">⚽ ${escapeHTML(j.nome)}${banco ? ' (banco)' : ''}</button>`; });
 
     let coringasTime = (timeObj.coringas && timeObj.coringas.length > 0) ? timeObj.coringas : ((window.coringasAtivos && window.coringasAtivos[selTimeId]) ? window.coringasAtivos[selTimeId] : []);
-    coringasTime.forEach(c => { htmlBotoes += `<button class="btn-jogador-gol" style="background: var(--tint-primary); color:var(--primary); border-color:var(--primary);" onclick="registrarGol('${lado}', '${escapeJS(c.jogador.nome)}')">🎭 ${escapeHTML(c.jogador.nome)} (Coringa)</button>`; });
+    coringasTime.forEach(c => { htmlBotoes += `<button class="btn-jogador-gol" style="background: var(--tint-primary); color:var(--primary); border-color:var(--primary);" onclick="registrarGol('${lado}', '${escapeJS(c.jogador.nome)}', ${selTimeId})">🎭 ${escapeHTML(c.jogador.nome)} (Coringa)</button>`; });
     htmlBotoes += `<button class="btn-jogador-gol" style="background: var(--tint-danger); color:var(--danger); border-color:var(--danger);" onclick="registrarGol('${lado}', 'Gol Contra')">⚠️ Gol Contra</button>`;
     
     containerJogadores.innerHTML = htmlBotoes; let modGol = document.getElementById('modal-gol'); if(modGol) modGol.style.display = 'flex'; else alert("Janela do Gol não encontrada no HTML!");
 }
 
 function fecharModalGol() { let modGol = document.getElementById('modal-gol'); if(modGol) modGol.style.display = 'none'; }
-function registrarGol(lado, nomeJogador) { if(lado === 'A') window.golsTempA.push(nomeJogador); else window.golsTempB.push(nomeJogador); fecharModalGol(); atualizarPlacarTempUI(); salvarEstadoCompleto(); }
-function removerGolTemp(lado, index) { if(lado === 'A') window.golsTempA.splice(index, 1); else window.golsTempB.splice(index, 1); atualizarPlacarTempUI(); salvarEstadoCompleto(); }
+function registrarGol(lado, nomeJogador, idTime) {
+    // O gol já fica valendo; depois pergunta a assistência (fechar a janela = gol sem assistência).
+    let gols = lado === 'A' ? window.golsTempA : window.golsTempB; let assist = garantirAssistTemp(lado);
+    gols.push(nomeJogador); assist.push(null); fecharModalGol(); atualizarPlacarTempUI(); salvarEstadoCompleto();
+    if (nomeJogador !== 'Gol Contra') perguntarAssistencia(lado, gols.length - 1, nomeJogador, idTime);
+}
+function garantirAssistTemp(lado) {
+    let k = lado === 'A' ? 'assistTempA' : 'assistTempB'; let gols = lado === 'A' ? window.golsTempA : window.golsTempB;
+    if (!Array.isArray(window[k])) window[k] = []; while (window[k].length < gols.length) window[k].push(null); window[k].length = gols.length; return window[k];
+}
+function jogadoresDoTimeEmQuadra(idTime) {
+    let t = window.timesSorteadosObjs.find(x => x.id === idTime); if (!t) return [];
+    let lista = t.jogadores.map(j => ({ nome: j.nome, banco: window.modoCompeticaoAtual === 'bavi' && j.emCampo === false, coringa: false }));
+    let cor = (t.coringas && t.coringas.length) ? t.coringas : ((window.coringasAtivos && window.coringasAtivos[idTime]) || []);
+    cor.forEach(c => lista.push({ nome: c.jogador.nome, banco: false, coringa: true }));
+    return lista.sort((a, b) => (a.banco - b.banco) || a.nome.localeCompare(b.nome));
+}
+function perguntarAssistencia(lado, indice, autor, idTime) {
+    let cont = document.getElementById('lista-jogadores-gol'); let tit = document.getElementById('titulo-modal-gol'); if (!cont) return;
+    if (tit) tit.innerText = `Assistência para ${autor}?`; textoFecharModalGol('Pular (sem assistência)');
+    let html = `<button class="btn-jogador-gol" style="text-align:center;" onclick="definirAssistencia('${lado}', ${indice}, null)">Sem assistência</button>`;
+    jogadoresDoTimeEmQuadra(idTime).filter(j => j.nome !== autor).forEach(j => { html += `<button class="btn-jogador-gol" ${j.banco ? 'style="opacity:0.6;"' : ''} onclick="definirAssistencia('${lado}', ${indice}, '${escapeJS(j.nome)}')">🅰️ ${escapeHTML(j.nome)}${j.coringa ? ' (Coringa)' : ''}${j.banco ? ' (banco)' : ''}</button>`; });
+    cont.innerHTML = html; let m = document.getElementById('modal-gol'); if (m) m.style.display = 'flex';
+}
+function textoFecharModalGol(t) { let b = document.getElementById('btn-fechar-modal-gol'); if (b) b.innerText = t; }
+function definirAssistencia(lado, indice, nome) { let a = garantirAssistTemp(lado); if (indice < a.length) a[indice] = nome; fecharModalGol(); atualizarPlacarTempUI(); salvarEstadoCompleto(); }
+
+// Cartões da partida em andamento
+const EMOJI_CARTAO = { amarelo: '🟨', azul: '🟦', vermelho: '🟥' };
+function abrirModalCartao() {
+    let cont = document.getElementById('lista-jogadores-gol'); let tit = document.getElementById('titulo-modal-gol'); if (!cont) return;
+    let ids = ['A', 'B'].map(l => parseInt((document.getElementById(l === 'A' ? 'sumula_equipe_a' : 'sumula_equipe_b') || {}).value));
+    if (ids.some(isNaN)) return alert("Nenhuma equipe em quadra! Gere o sorteio primeiro.");
+    if (tit) tit.innerText = 'Qual cartão?'; textoFecharModalGol('Cancelar');
+    cont.innerHTML = [['amarelo', '🟨 Amarelo'], ['azul', '🟦 Azul (2 min)'], ['vermelho', '🟥 Vermelho']].map(([c, r]) => `<button class="btn-jogador-gol" onclick="escolherJogadorCartao('${c}')">${r}</button>`).join('');
+    let m = document.getElementById('modal-gol'); if (m) m.style.display = 'flex';
+}
+function escolherJogadorCartao(cor) {
+    let cont = document.getElementById('lista-jogadores-gol'); let tit = document.getElementById('titulo-modal-gol'); if (!cont) return;
+    if (tit) tit.innerText = `${EMOJI_CARTAO[cor]} Cartão para quem?`; let html = '';
+    ['A', 'B'].forEach(l => {
+        let id = parseInt(document.getElementById(l === 'A' ? 'sumula_equipe_a' : 'sumula_equipe_b').value); let t = window.timesSorteadosObjs.find(x => x.id === id); if (!t) return;
+        html += `<div style="font-size:12px; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; margin:4px 0 0;">${escapeHTML(t.nome)}</div>`;
+        jogadoresDoTimeEmQuadra(id).forEach(j => { html += `<button class="btn-jogador-gol" onclick="registrarCartao('${l}', '${cor}', '${escapeJS(j.nome)}')">${escapeHTML(j.nome)}${j.coringa ? ' (Coringa)' : ''}${j.banco ? ' (banco)' : ''}</button>`; });
+    });
+    cont.innerHTML = html;
+}
+function registrarCartao(lado, cor, nome) { if (!Array.isArray(window.cartoesTemp)) window.cartoesTemp = []; window.cartoesTemp.push({ lado, cor, nome }); fecharModalGol(); atualizarPlacarTempUI(); salvarEstadoCompleto(); }
+function removerCartaoTemp(i) { (window.cartoesTemp || []).splice(i, 1); atualizarPlacarTempUI(); salvarEstadoCompleto(); }
+function removerGolTemp(lado, index) { garantirAssistTemp(lado).splice(index, 1); if(lado === 'A') window.golsTempA.splice(index, 1); else window.golsTempB.splice(index, 1); atualizarPlacarTempUI(); salvarEstadoCompleto(); }
 
 function atualizarPlacarTempUI() {
     let placA = document.getElementById('placar-num-a'); if(placA) placA.innerText = window.golsTempA.length; 
     let placB = document.getElementById('placar-num-b'); if(placB) placB.innerText = window.golsTempB.length;
-    let htmlA = ''; window.golsTempA.forEach((nome, i) => htmlA += `<div class="item-gol-arena">${escapeHTML(nome)} <span class="remover-gol-btn-arena" onclick="removerGolTemp('A', ${i})">x</span></div>`); 
+    const itemGol = (lado, nome, i) => { let a = garantirAssistTemp(lado)[i]; return `<div class="item-gol-arena">${escapeHTML(nome)}${a ? ` <span style="opacity:.65;">(🅰️ ${escapeHTML(a)})</span>` : ''} <span class="remover-gol-btn-arena" onclick="removerGolTemp('${lado}', ${i})">x</span></div>`; };
+    const itensCartao = (lado) => (window.cartoesTemp || []).map((c, i) => c.lado === lado ? `<div class="item-gol-arena">${EMOJI_CARTAO[c.cor] || ''} ${escapeHTML(c.nome)} <span class="remover-gol-btn-arena" onclick="removerCartaoTemp(${i})">x</span></div>` : '').join('');
+    let htmlA = ''; window.golsTempA.forEach((nome, i) => htmlA += itemGol('A', nome, i)); htmlA += itensCartao('A'); 
     let listA = document.getElementById('lista-gols-a'); if(listA) listA.innerHTML = htmlA || '<span style="opacity:0.5;">Nenhum gol</span>';
-    let htmlB = ''; window.golsTempB.forEach((nome, i) => htmlB += `<div class="item-gol-arena">${escapeHTML(nome)} <span class="remover-gol-btn-arena" onclick="removerGolTemp('B', ${i})">x</span></div>`); 
+    let htmlB = ''; window.golsTempB.forEach((nome, i) => htmlB += itemGol('B', nome, i)); htmlB += itensCartao('B'); 
     let listB = document.getElementById('lista-gols-b'); if(listB) listB.innerHTML = htmlB || '<span style="opacity:0.5;">Nenhum gol</span>';
 }
 function formatarGolsResumo(golsArray) { if(!golsArray || golsArray.length === 0) return ''; let contagem = {}; golsArray.forEach(g => { contagem[g] = (contagem[g] || 0) + 1; }); return Object.entries(contagem).map(([nome, qtd]) => qtd > 1 ? `${escapeHTML(nome)} (${qtd})` : escapeHTML(nome)).join(', '); }
@@ -1336,6 +1386,9 @@ async function adicionarJogoNaSumula() {
         }
 
         window.jogosDaRodada.push({ equipe_a_id: idA, equipe_a_nome: nomeA, gols_a: gaList, equipe_b_id: idB, equipe_b_nome: nomeB, gols_b: gbList, penaltis_vencedor: vencedorPenaltisId, vantagem_vencedor: vantagemVencedorId });
+        { let jg = window.jogosDaRodada[window.jogosDaRodada.length - 1]; let aA = [...garantirAssistTemp('A')]; let aB = [...garantirAssistTemp('B')];
+          if (aA.some(x => x) || aB.some(x => x)) { jg.assist_a = aA; jg.assist_b = aB; }
+          let cts = (window.cartoesTemp || []).map(c => ({ nome: c.nome, cor: c.cor, time: c.lado === 'A' ? idA : idB })); if (cts.length) jg.cartoes = cts; }
 
         // Guarda quem jogou de coringa nesta partida, para o próximo sorteio evitar repetir os mesmos jogadores.
         window.coringasUltimaPartida = [...((window.coringasAtivos && window.coringasAtivos[idA]) || []), ...((window.coringasAtivos && window.coringasAtivos[idB]) || [])].map(c => c.jogador.id);
@@ -1401,7 +1454,7 @@ async function adicionarJogoNaSumula() {
 
         window.timesSorteadosObjs.forEach(t => { t.coringas = window.coringasAtivos[t.id] || []; });
         if(window.partidaAtualId) { await gravarPartida({ jogos_json: window.jogosDaRodada, artilheiros_json: artilheiros, fila_json: window.filaEquipes, times_json: timesParaBanco(), reservas_json: reservasParaBanco() }); }
-        limparGolsTemp('A'); limparGolsTemp('B'); atualizarSelectsEquipes(); atualizarFilaUI(); atualizarListaJogosDaRodada(); renderizarEscalacaoPublicaSumula(); salvarEstadoCompleto(); zerarCronometro();
+        limparGolsTemp('A'); limparGolsTemp('B'); window.cartoesTemp = []; atualizarSelectsEquipes(); atualizarFilaUI(); atualizarListaJogosDaRodada(); renderizarEscalacaoPublicaSumula(); salvarEstadoCompleto(); zerarCronometro();
         if (window.modoCompeticaoAtual === 'bavi') { let c = getCampeaoBavi(); if (c) await customAlert("🏆 Fim do BAVI!", `<span style="font-size:18px; font-weight:900;">${escapeHTML(c.jogo.equipe_a_nome)} ${c.placar} ${escapeHTML(c.jogo.equipe_b_nome)}</span><br><br>Campeão: <strong>${escapeHTML(c.nome)}</strong>${c.penaltis ? ' (nos pênaltis)' : ''}<br><br><span style="font-size:12px; color:var(--text-muted);">Quando terminar, use "Finalizar Baba e Salvar Dados".</span>`, "OK", "var(--supabase)"); }
     } finally { if(btnConfirmar) { btnConfirmar.innerText = textoOriginal; btnConfirmar.disabled = false; btnConfirmar.style.opacity = "1"; } }
 }
@@ -1635,8 +1688,12 @@ function atualizarListaJogosDaRodada() {
             let cardHtml = `<div style="background: var(--white); padding: 12px; border-radius: 8px; border: 1px dashed var(--border); margin-bottom: 8px; display:flex; justify-content:space-between; align-items:center;"><div><span style="font-size:10px; color:var(--text-muted); font-weight:bold; display:block; text-transform:uppercase;">Ajuste Manual</span><strong>${escapeHTML(j.jogador)}</strong></div><div style="font-size:15px; font-weight:bold; color:${j.gols > 0 ? 'var(--supabase)' : 'var(--danger)'};">${sinal}${j.gols} gols</div>${btnExcluirHtml}</div>`;
             htmlCompleto = cardHtml + htmlCompleto;
         } else {
-            let autoresA = formatarGolsResumo(j.gols_a); let autoresB = formatarGolsResumo(j.gols_b); let detalhesGolsHtml = '';
-            if (autoresA || autoresB) detalhesGolsHtml = `<div style="font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border);"><span style="flex: 1; text-align: right; padding-right: 10px;">${autoresA ? '⚽ ' + autoresA : ''}</span><span style="flex: 1; text-align: left; padding-left: 10px;">${autoresB ? '⚽ ' + autoresB : ''}</span></div>`;
+            let autoresA = formatarGolsResumo(j.gols_a); let autoresB = formatarGolsResumo(j.gols_b); let detalhesGolsHtml = ''; let assA = formatarGolsResumo((j.assist_a || []).filter(Boolean)); let assB = formatarGolsResumo((j.assist_b || []).filter(Boolean)); const cartoesLado = (id) => (j.cartoes || []).filter(c => c.time === id).map(c => `${EMOJI_CARTAO[c.cor] || ''} ${escapeHTML(c.nome)}`).join(', '); let cartA = cartoesLado(j.equipe_a_id); let cartB = cartoesLado(j.equipe_b_id);
+            const linhaDet = (a, b) => `<span style="flex: 1; text-align: right; padding-right: 10px;">${a}</span><span style="flex: 1; text-align: left; padding-left: 10px;">${b}</span>`;
+            if (autoresA || autoresB || assA || assB || cartA || cartB) detalhesGolsHtml = `<div style="font-size: 11px; color: var(--text-muted); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border);">`
+                + ((autoresA || autoresB) ? `<div style="display:flex;">${linhaDet(autoresA ? '⚽ ' + autoresA : '', autoresB ? '⚽ ' + autoresB : '')}</div>` : '')
+                + ((assA || assB) ? `<div style="display:flex; margin-top:3px; opacity:.85;">${linhaDet(assA ? '🅰️ ' + assA : '', assB ? '🅰️ ' + assB : '')}</div>` : '')
+                + ((cartA || cartB) ? `<div style="display:flex; margin-top:3px;">${linhaDet(cartA, cartB)}</div>` : '') + `</div>`;
             
             let penaltisHtml = '';
             if (j.penaltis_vencedor !== undefined && j.penaltis_vencedor !== null) {
@@ -1773,29 +1830,8 @@ async function renderizarPainelDoDia() {
 }
 
 async function carregarEstatisticasGerais() {
-    await renderizarPainelDoDia(); if(window.isModoPublico) return;
-    try {
-        let hoje = new Date(); let mesAtual = hoje.getMonth(); let anoAtual = hoje.getFullYear(); const startOfYear = new Date(anoAtual, 0, 1).toISOString();
-        let lMes = document.getElementById('label-mes-atual'); if(lMes) lMes.innerText = hoje.toLocaleString('pt-BR', { month: 'long' }); 
-        let lAno = document.getElementById('label-ano-atual'); if(lAno) lAno.innerText = anoAtual;
-        
-        // O Supabase devolve no máximo 1000 linhas por consulta: busca em páginas, só das partidas do ano deste organizador.
-        const buscarTodos = async (montar) => { let todos = []; for (let de = 0; ; de += 1000) { const { data, error } = await montar().range(de, de + 999); if (error) throw error; todos.push(...(data || [])); if (!data || data.length < 1000) break; } return todos; };
-        const partidas = await buscarTodos(() => db.from('partidas').select('id, data_sorteio, artilheiros_json').gte('data_sorteio', startOfYear).eq('user_id', currentUser.id).order('id'));
-        let idsPartidas = partidas.map(p => p.id); const presencas = [];
-        for (let i = 0; i < idsPartidas.length; i += 100) presencas.push(...await buscarTodos(() => db.from('presencas').select('partida_id, jogadores(nome, tipo, user_id)').in('partida_id', idsPartidas.slice(i, i + 100)).order('id')));
-
-        let mensalistasPorPartida = {}; let artilhariaMes = {}; let rankingAnual = {};
-        if(presencas) { presencas.forEach(p => { if (p.jogadores && p.jogadores.user_id === currentUser.id && p.jogadores.tipo === 'Mensalista') { if(!mensalistasPorPartida[p.partida_id]) mensalistasPorPartida[p.partida_id] = new Set(); mensalistasPorPartida[p.partida_id].add(p.jogadores.nome); } }); }
-        if(presencas && partidas) { presencas.forEach(p => { if (p.jogadores && p.jogadores.user_id === currentUser.id && p.jogadores.tipo === 'Mensalista') { let nome = p.jogadores.nome; if(!rankingAnual[nome]) rankingAnual[nome] = { gols: 0, presencas: 0 }; if(partidas.find(x => x.id === p.partida_id)) rankingAnual[nome].presencas++; } }); }
-        if(partidas) { partidas.forEach(p => { let isEsteMes = new Date(p.data_sorteio).getMonth() === mesAtual; let arts = safeParse(p.artilheiros_json) || {}; let mensalistasNesta = mensalistasPorPartida[p.id] || new Set(); for(let nome in arts) { if(!(mensalistasNesta.has(nome) || jogadores.some(j => j.nome === nome && j.tipo === 'Mensalista'))) continue; let gols = arts[nome]; if(!rankingAnual[nome]) rankingAnual[nome] = { gols: 0, presencas: 0 }; rankingAnual[nome].gols += gols; if(isEsteMes) artilhariaMes[nome] = (artilhariaMes[nome] || 0) + gols; } }); }
-
-        const bodyArtsMes = document.getElementById('body-artilharia-mes'); 
-        if(bodyArtsMes) { let artsMesArr = Object.entries(artilhariaMes).sort((a,b) => b[1] - a[1]); if(artsMesArr.length === 0) bodyArtsMes.innerHTML = '<tr><td colspan="2" style="color:var(--text-muted);">Sem histórico neste mês.</td></tr>'; else { let htmlArtsMes = ''; artsMesArr.forEach((a, i) => { let ic = i===0?'🔥':'⚽'; htmlArtsMes += `<tr><td>${ic} <strong>${escapeHTML(a[0])}</strong></td><td>${a[1]}</td></tr>`; }); bodyArtsMes.innerHTML = htmlArtsMes; } }
-
-        const bodyRanking = document.getElementById('body-ranking-anual'); 
-        if(bodyRanking) { let rankArr = Object.entries(rankingAnual).sort((a,b) => { if(b[1].gols !== a[1].gols) return b[1].gols - a[1].gols; return b[1].presencas - a[1].presencas; }); if(rankArr.length === 0) bodyRanking.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">Sem histórico no ano.</td></tr>'; else { let htmlRank = ''; rankArr.forEach((r, i) => { let ic = i===0?'🌟':'👤'; htmlRank += `<tr><td>${ic} <strong>${escapeHTML(r[0])}</strong></td><td style="font-weight:700; color:var(--primary);">${r[1].gols}</td><td style="color:var(--text-muted);">${r[1].presencas}</td></tr>`; }); bodyRanking.innerHTML = htmlRank; } }
-    } catch(e) {}
+    // Painel: placar do dia + ranking completo (estatisticas.js), para organizador e para quem entra pelo código.
+    await renderizarPainelDoDia(); if (typeof carregarRanking === 'function') carregarRanking(true);
 }
 
 function atualizarFinanceiro() {

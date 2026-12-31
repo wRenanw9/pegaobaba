@@ -226,6 +226,7 @@
                     <!-- BARRA DE FERRAMENTAS COMPACTA -->
                     <div style="display: flex; gap: 10px; margin-top: 15px; margin-bottom: 15px;">
                         <button class="btn-acao-outline hidden-public" style="flex:1; text-align:center; display:block; padding: 10px 5px; font-size: 13px;" onclick="abrirModalAjuste()">⚙️ Ajuste Gols</button>
+                        <button class="btn-acao-outline hidden-public" style="flex:1; text-align:center; display:block; border-color:#C9A227; color:#E5C158; padding: 10px 5px; font-size: 13px;" onclick="abrirModalCartao()">🟨 Cartão</button>
                         <button class="btn-acao-outline hidden-public" style="flex:1; text-align:center; display:block; border-color:var(--danger); color:var(--danger); padding: 10px 5px; font-size: 13px;" onclick="abrirModalLesao()">🚑 DM / Alta</button>
                     </div>
 
@@ -279,32 +280,11 @@
                 </table>
             </div>
 
-            <div id="loading-stats" class="hidden-public" style="text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 20px; display: none;">Buscando histórico na nuvem...</div>
-
-            <div class="card-secao-stats hidden-public">
-                <div class="header-secao-stats" style="background: var(--tint-primary); color: var(--primary);">
-                    <span>🔥 Artilharia do Mês (Mensalistas)</span>
-                    <span id="label-mes-atual" style="font-size: 11px; background: var(--white); padding: 2px 6px; border-radius: 4px;">Atual</span>
-                </div>
-                <table class="tabela-stats">
-                    <thead><tr><th>Jogador</th><th style="width:60px;">Gols</th></tr></thead>
-                    <tbody id="body-artilharia-mes"><tr><td colspan="2" style="color:var(--text-muted);">Carregando...</td></tr></tbody>
-                </table>
+            <div class="card-secao-stats">
+                <div class="header-secao-stats"><span>🏆 Ranking</span><button type="button" class="btn-small btn-acao-outline" style="width:auto;" onclick="carregarRanking(true)">↻ Atualizar</button></div>
+                <div id="ranking-conteudo" style="padding: 12px;"><p class="rank-vazio">Carregando...</p></div>
             </div>
 
-            <div class="card-secao-stats hidden-public">
-                <div class="header-secao-stats" style="background: var(--tint-warning); color: var(--warning);">
-                    <span>🌟 Ranking Anual (Mensalistas)</span>
-                    <span id="label-ano-atual" style="font-size: 11px; background: var(--white); padding: 2px 6px; border-radius: 4px;">Atual</span>
-                </div>
-                <div style="overflow-x: auto;">
-                    <table class="tabela-stats">
-                        <thead><tr><th>Jogador</th><th>Gols</th><th>Presenças</th></tr></thead>
-                        <tbody id="body-ranking-anual"><tr><td colspan="3" style="color:var(--text-muted);">Carregando...</td></tr></tbody>
-                    </table>
-                </div>
-            </div>
-            
             <div class="dev-signature card public-only" style="border: 1px solid var(--border); box-shadow: none; padding: 20px; margin-top: 20px;">
                 <p class="cta-title">Quer ter este sistema no seu baba?</p>
                 <p class="cta-desc">Entre em contato e profissionalize a sua resenha!</p>
@@ -435,11 +415,18 @@
         </div>
 
         <!-- MODAIS DA SÚMULA -->
+        <div id="modal-perfil-jogador" class="modal-overlay modal-perfil" style="display:none;" onclick="if(event.target===this) fecharPerfilJogador()">
+            <div class="modal-content perfil-content" role="dialog" aria-modal="true" aria-label="Perfil do jogador">
+                <button type="button" class="perfil-fechar" onclick="fecharPerfilJogador()" aria-label="Fechar">✕</button>
+                <div id="perfil-jogador-conteudo"></div>
+            </div>
+        </div>
+
         <div id="modal-gol" class="modal-overlay" style="display:none;">
             <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-gol">
                 <h3 id="titulo-modal-gol">Quem fez o gol?</h3>
                 <div id="lista-jogadores-gol" style="display:flex; flex-direction:column; gap:8px; max-height: 55vh; overflow-y: auto; margin-bottom: 15px; padding-right: 5px;"></div>
-                <button onclick="fecharModalGol()" style="background: var(--white); color:var(--dark); border:1px solid var(--border); padding: 12px; border-radius: 8px; font-weight: 600; width:100%;">Cancelar</button>
+                <button id="btn-fechar-modal-gol" onclick="fecharModalGol()" style="background: var(--white); color:var(--dark); border:1px solid var(--border); padding: 12px; border-radius: 8px; font-weight: 600; width:100%;">Cancelar</button>
             </div>
         </div>
 
@@ -511,5 +498,6 @@
     </div>
 
     <script src="app.js"></script>
+    <script src="estatisticas.js"></script>
 </body>
 </html>
