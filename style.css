@@ -590,3 +590,6 @@ body, :root[data-theme] body { background-color: var(--black); }
 /* Assinatura da tela inicial: o nome abre o WhatsApp */
 .dev-nome-whats { color: var(--gold); font-weight: 700; text-decoration: none; border-bottom: 1px dashed currentColor; }
 .dev-nome-whats::after { content: " 💬"; }
+/* Tela inicial: assinatura no final da página */
+#auth-container { min-height: 100vh; min-height: 100dvh; position: relative; box-sizing: border-box; padding-bottom: 70px !important; }
+#auth-container .dev-signature { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
