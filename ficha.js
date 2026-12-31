@@ -51,7 +51,7 @@ function renderizarFichaJogador() {
         <p class="kicker-perfil">Mais</p>
         <div class="ficha-mais">
             <button type="button" class="btn-acao-outline" onclick="mostrarCodigoJogador('${j.id}')">🔑 Código pessoal</button>
-            ${temCarta ? `<button type="button" class="btn-acao-outline" onclick="fecharFichaJogador(); abrirPerfilJogador(${escapeHTML(JSON.stringify(j.nome))})">📊 Ver carta e números</button>` : ''}
+            ${temCarta ? `<button type="button" class="btn-acao-outline" onclick="verCartaDaFicha(this)">📊 Ver carta e números</button>` : ''}
             <button type="button" class="btn-acao-outline ficha-excluir" onclick="excluirPelaFicha()">🗑️ Excluir do elenco</button>
         </div>`;
     return true;
@@ -83,4 +83,16 @@ async function excluirPelaFicha() {
     let idx = jogadores.findIndex(x => x.id === window.fichaId); if (idx === -1) return; let id = jogadores[idx].id;
     await removerJogador(id, idx);
     if (!jogadores.some(x => x.id === id)) fecharFichaJogador();
+}
+
+// A carta usa o histórico do ranking; se ele ainda não foi carregado (Painel não aberto), busca antes.
+async function verCartaDaFicha(btn) {
+    let j = jogadores.find(x => x.id === window.fichaId); if (!j) return;
+    if (!window.rankBabas || window.rankEstado.dados == null) {
+        if (btn) { btn.disabled = true; btn.innerText = 'Buscando histórico...'; }
+        await carregarRanking(false);
+        if (btn) { btn.disabled = false; btn.innerText = '📊 Ver carta e números'; }
+        if (!window.rankBabas) return alert('Não foi possível carregar o histórico. Verifique a internet.');
+    }
+    fecharFichaJogador(); abrirPerfilJogador(j.nome);
 }
