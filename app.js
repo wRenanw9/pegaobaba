@@ -66,12 +66,8 @@ const RODADA_EXPIRA_MS = 6 * 24 * 60 * 60 * 1000; // 6 dias: tempo até uma roda
 function getTamanhoIdealTime() { return currentProfile && currentProfile.jogadores_por_time ? parseInt(currentProfile.jogadores_por_time) : 7; }
 
 // Tema (claro/escuro/automático). Roda assim que o script carrega, antes de tudo, pra evitar "piscar" no tema errado.
-function aplicarTema(tema) {
-    if (tema === 'dark' || tema === 'light') { document.documentElement.setAttribute('data-theme', tema); } 
-    else { document.documentElement.removeAttribute('data-theme'); }
-}
-function alterarTema(tema) { try { localStorage.setItem('baba_tema', tema); } catch(e) {} aplicarTema(tema); }
-(function() { let temaSalvo = 'auto'; try { temaSalvo = localStorage.getItem('baba_tema') || 'auto'; } catch(e) {} aplicarTema(temaSalvo); })();
+function aplicarTema() { document.documentElement.setAttribute('data-theme', 'dark'); } // visual único: escuro com dourado
+aplicarTema();
 
 window.onload = async function() {
     try {
