@@ -606,3 +606,10 @@ body, :root[data-theme] body { background-color: var(--black); }
 .conv-travado small { color: var(--text-muted); }
 .btn-link-cancelar { background: none; border: none; color: var(--text-muted); text-decoration: underline; font-size: 13px; margin-top: 8px; padding: 4px; cursor: pointer; width: auto; }
 .conv-de { color: var(--text-muted); }
+
+/* Jogadores afastados */
+.elenco-afastados { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 8px; }
+.elenco-afastados summary { cursor: pointer; color: var(--text-muted); font-size: 13px; font-weight: 600; padding: 6px 2px; }
+.linha-afastado { opacity: .6; }
+.linha-afastado .col-nome { display: flex; align-items: center; gap: 6px; }
+.ficha-afastado { background: rgba(201,164,92,.1); border: 1px solid var(--gold); border-radius: 10px; padding: 8px 10px; font-size: 13px; margin-bottom: 12px; }

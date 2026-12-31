@@ -253,7 +253,10 @@ function htmlMeusPagamentos() {
         let desde = p.desde ? new Date(p.desde) : null; let mesIni = (desde && !isNaN(desde) && desde.getFullYear() === ano) ? desde.getMonth() : 0;
         let pend = 0, linhas = '';
         for (let m = mesIni; m <= mesHoje; m++) {
-            let k = `${ano}-${String(m + 1).padStart(2, '0')}`; let v = pag[k]; let ok = !!v; if (!ok) pend++;
+            let k = `${ano}-${String(m + 1).padStart(2, '0')}`; let v = pag[k]; let ok = !!v;
+            // afastado: depois do mês do afastamento não há cobrança (só aparece se pagou)
+            if (!ok && p.afastado_em && k > String(p.afastado_em).substring(0, 7)) continue;
+            if (!ok) pend++;
             linhas += `<div class="pag-mes ${ok ? 'ok' : 'pend'}"><b>${nomeMes(k)}</b><span>${ok ? (typeof v === 'number' ? real(v) : 'Pago') : 'Pendente'}</span></div>`;
         }
         let emDia = pend === 0;
@@ -299,6 +302,7 @@ function renderizarPresencaPessoal() {
     let el = document.getElementById('pp-presenca'); if (!el) return; let pr = window.minhaPresenca; let j = window.meuJogador || {};
     let html = '<p class="kicker-perfil">📅 Próximo baba</p>';
     if (j.tipo !== 'Mensalista') { el.innerHTML = html + '<p class="rank-vazio">A confirmação pelo app é para os mensalistas. Fale com o sócio que te convidou.</p>'; return; }
+    if (j.afastado) { el.innerHTML = html + '<p class="rank-vazio">⏸️ Você está afastado do baba. Para voltar, fale com o organizador.</p>'; return; }
     if (!pr || !pr.data) { el.innerHTML = html + '<p class="rank-vazio">O organizador ainda não definiu o dia do baba.</p>'; return; }
     const doBanco = () => (rankParse(pr.convidados) || []).map(c => ({ nome: c.nome, posicao: c.posicao || '', nivel: c.nivel ? String(c.nivel) : '', aprovado: c.aprovado === true || c.aprovado === 'true', valor: c.valor }));
     let salvos = doBanco();

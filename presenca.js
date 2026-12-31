@@ -37,7 +37,7 @@ function montarListaPresenca() {
     let vao = [], naoVao = [];
     lp.linhas.forEach(l => { let j = porId[l.jogador_id]; if (!j) return; (l.vai ? vao : naoVao).push({ ...l, nome: j.nome, posicao: j.posicao }); });
     let responderam = new Set(lp.linhas.map(l => l.jogador_id));
-    let semRespostaJ = (jogadores || []).filter(j => j.tipo === 'Mensalista' && !responderam.has(j.id)).sort((a, b) => a.nome.localeCompare(b.nome));
+    let semRespostaJ = (jogadores || []).filter(j => j.tipo === 'Mensalista' && !j.afastado && !responderam.has(j.id)).sort((a, b) => a.nome.localeCompare(b.nome));
     let semResposta = semRespostaJ.map(j => j.nome);
     let noElenco = new Set((jogadores || []).map(j => j.nome.trim().toLowerCase()));
     let totConv = vao.reduce((t, l) => t + l.convidados.filter(c => convAprovado(c, noElenco)).length, 0);

@@ -34,7 +34,7 @@ function renderizarFichaJogador() {
     if (pago && ehMensal) { let v = j.pagamentos_json[mesKey]; valorPagoAgora = typeof v === 'number' ? v : padrao; }
     if (pago && !ehMensal) { let d = typeof diariaDoConvidado === 'function' ? diariaDoConvidado(j) : null; valorPagoAgora = d ? Number(d.valor) || 0 : null; }
 
-    box.innerHTML = `
+    box.innerHTML = `${j.afastado ? '<div class="ficha-afastado">⏸️ <b>Afastado</b> · fora das listas, da presença e do sorteio. Histórico, código e pagamentos ficam guardados.</div>' : ''}
         <div class="ficha-topo">
             <div class="ficha-foto-linha">
                 <div class="ficha-foto">${fotoValida(j.foto) ? `<img src="${j.foto}" alt="">` : escapeHTML((j.nome || '?').trim().charAt(0).toUpperCase())}</div>
@@ -68,6 +68,7 @@ function renderizarFichaJogador() {
         <div class="ficha-mais">
             <button type="button" class="btn-acao-outline" onclick="mostrarCodigoJogador('${j.id}')">🔑 Código pessoal</button>
             ${temCarta ? `<button type="button" class="btn-acao-outline" onclick="verCartaDaFicha(this)">📊 Ver carta e números</button>` : ''}
+            <button type="button" class="btn-acao-outline" onclick="alternarAfastado(this)">${j.afastado ? '↩️ Reativar no baba' : '⏸️ Afastar do baba'}</button>
             <button type="button" class="btn-acao-outline ficha-excluir" onclick="excluirPelaFicha()">🗑️ Excluir do elenco</button>
         </div>`;
     return true;
@@ -93,6 +94,21 @@ async function salvarFichaJogador(btn) {
     let depois = jogadores.find(x => x.id === window.fichaId);
     if (depois && depois.nome === campos.nome && depois.tipo === campos.tipo) { fecharFichaJogador(); customAlert('✅ Salvo', `Dados de <strong>${escapeHTML(depois.nome)}</strong> atualizados.`, 'OK', 'var(--supabase)'); }
     else { if (btn) { btn.disabled = false; btn.innerText = '💾 Salvar alterações'; } }
+}
+
+// Afastar: sai das listas, da presença e do sorteio, mas o cadastro (código, foto, pagamentos) fica guardado.
+async function alternarAfastado(btn) {
+    let j = jogadores.find(x => x.id === window.fichaId); if (!j) return; let novo = !j.afastado;
+    let ok = await customConfirm(novo ? '⏸️ Afastar do baba' : '↩️ Reativar no baba', novo
+        ? `<strong>${escapeHTML(j.nome)}</strong> sai do sorteio, da lista de presença e das cobranças dos próximos meses.<br><br>O histórico, o código pessoal, a foto e os pagamentos ficam guardados. Dá para reativar quando quiser.`
+        : `<strong>${escapeHTML(j.nome)}</strong> volta para o elenco, o sorteio e a lista de presença.`, novo ? 'Afastar' : 'Reativar', 'Cancelar', 'var(--primary)');
+    if (!ok) return; if (btn) btn.disabled = true;
+    let quando = novo ? hojeLocal() : null;
+    const { error } = await db.from('jogadores').update({ afastado: novo, afastado_em: quando }).eq('id', j.id);
+    if (btn) btn.disabled = false;
+    if (error) return alert('Não foi possível salvar: ' + (/afastado/.test(error.message || '') ? 'falta rodar o comando sql/afastado.sql no Supabase.' : (error.message || 'verifique a internet')));
+    j.afastado = novo; j.afastado_em = quando; if (novo) { j.presente = false; j.ordemChegada = 0; if (typeof salvarEstadoLocal === 'function') salvarEstadoLocal(); }
+    atualizarListas(); if (typeof atualizarFinanceiro === 'function') atualizarFinanceiro(); renderizarFichaJogador();
 }
 
 async function excluirPelaFicha() {
