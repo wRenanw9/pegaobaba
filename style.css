@@ -500,3 +500,11 @@ body, :root[data-theme] body { background-color: var(--black); }
 .ficha-mais { display: flex; flex-direction: column; gap: 8px; }
 .ficha-mais button { margin: 0; }
 .ficha-excluir { color: var(--danger) !important; border-color: var(--danger) !important; }
+/* Opções do sorteio compactas */
+.opc-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opc-campo { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin: 0; font-weight: 600; }
+.opc-largo { grid-column: 1 / -1; }
+.opc-campo select, .opc-campo input { margin: 0; padding: 9px 8px; font-size: 14px; text-transform: none; letter-spacing: 0; width: 100%; }
+.opc-checks { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.opc-check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; margin: 0; padding: 7px 2px; border-top: 1px solid var(--border); cursor: pointer; }
+.opc-check input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; accent-color: var(--gold); }

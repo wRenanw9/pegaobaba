@@ -158,60 +158,31 @@
 
             <details class="card hidden-public lista-presenca-card quadro-lembra" id="card-opcoes-sorteio" open>
                 <summary><span>⚙️ Opções do Sorteio</span><span id="resumo-opcoes-sorteio" class="resumo-lista"></span></summary>
-                <div>
-
-                    <div style="margin-bottom: 15px; background: var(--white); padding: 12px; border-radius: 8px; border: 2px solid var(--border);">
-                        <label style="font-weight: 800; color: var(--dark); display: block; margin-bottom: 8px;">🎮 Formato da Competição:</label>
-                        <select id="modo-competicao" onchange="document.getElementById('opcao-terceiro-lugar').style.display = this.value === 'torneio' ? 'flex' : 'none'; document.getElementById('btn-gerar-equipes').innerText = this.value === 'bavi' ? '⚔️ Montar Times do BAVI' : '🎲 Gerar Equipes'" style="margin-bottom: 0; width: 100%; font-weight: 700; color: var(--primary);">
-                            <option value="rei">🔄 Rei da Quadra (Fila Infinita)</option>
-                            <option value="torneio">🏆 Torneio Quadrangular (4 Times)</option>
-                            <option value="bavi">⚔️ BAVI (2 times montados por você)</option>
+                <div class="opc-grade">
+                    <label class="opc-campo opc-largo">Formato
+                        <select id="modo-competicao" onchange="document.getElementById('opcao-terceiro-lugar').style.display = this.value === 'torneio' ? 'flex' : 'none'; document.getElementById('btn-gerar-equipes').innerText = this.value === 'bavi' ? '⚔️ Montar Times do BAVI' : '🎲 Gerar Equipes'">
+                            <option value="rei">🔄 Rei da Quadra</option>
+                            <option value="torneio">🏆 Torneio (4 times)</option>
+                            <option value="bavi">⚔️ BAVI (2 times)</option>
                         </select>
-                        <div id="opcao-terceiro-lugar" style="display:none; gap:10px; align-items:flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);">
-                            <input type="checkbox" id="terceiro-lugar" checked style="width:auto; margin-top:2px;">
-                            <label for="terceiro-lugar" style="font-size:14px; font-weight:600; margin-bottom:0;">
-                                Disputa de 3º lugar
-                                <span style="display:block; font-size:12px; color:var(--text-muted); font-weight:normal; margin-top:4px;">+1 jogo entre os perdedores das semifinais (10 jogos no total, em vez de 9).</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Tamanho dos Times:</label>
-                    <select id="modo-sorteio" style="margin-bottom: 10px;">
-                        <option value="12">2 times - sem goleiro</option>
-                        <option value="14">2 times - com goleiro</option>
-                        <option value="todos_sem_goleiro">Todos - sem goleiro</option>
-                        <option value="todos" selected>Todos - com goleiro</option>
-                    </select>
-
-                    <div style="display:flex; gap:10px; align-items:center; background: var(--white); padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom: 10px;">
-                        <label for="limite-times-input" style="font-size:14px; font-weight:600; margin-bottom:0; flex:1;">Máx. de Times:</label>
-                        <input type="number" id="limite-times-input" placeholder="Ilimitado" style="margin-bottom:0; width: 100px; text-align: center; padding: 6px;">
-                    </div>
-
-                    <div style="display:flex; gap:10px; align-items:flex-start; background: var(--white); padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom: 10px;">
-                        <input type="checkbox" id="equilibrar-posicoes" checked style="width:auto; margin-top:2px;">
-                        <label for="equilibrar-posicoes" style="font-size:14px; font-weight:500;">
-                            Equilibrar Posições
-                            <span style="display:block; font-size:12px; color:var(--text-muted); font-weight:normal; margin-top:4px;">Se desmarcado, foca no equilíbrio absoluto de força e ignora se é Zagueiro ou Atacante.</span>
-                        </label>
-                    </div>
-
-                    <div style="display:flex; gap:10px; align-items:flex-start; background: var(--white); padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom: 10px;">
-                        <input type="checkbox" id="priorizar-ordem" style="width:auto; margin-top:2px;">
-                        <label for="priorizar-ordem" style="font-size:14px; font-weight:500;">
-                            Priorizar Ordem de Chegada
-                            <span style="display:block; font-size:12px; color:var(--text-muted); font-weight:normal; margin-top:4px;">Se desmarcado, foca 100% no equilíbrio técnico.</span>
-                        </label>
-                    </div>
-
-                    <div style="display:flex; gap:10px; align-items:flex-start; background: var(--white); padding:10px; border-radius:8px; border:1px solid var(--border);">
-                        <input type="checkbox" id="convidados-no-fim" style="width:auto; margin-top:2px;">
-                        <label for="convidados-no-fim" style="font-size:14px; font-weight:500;">
-                            Convidados no Último Time
-                            <span style="display:block; font-size:12px; color:var(--text-muted); font-weight:normal; margin-top:4px;">Os convidados ficam no time que entra por último na fila; os mensalistas completam esse time.</span>
-                        </label>
-                    </div>
+                    </label>
+                    <label class="opc-campo">Times
+                        <select id="modo-sorteio">
+                            <option value="12">2 times · sem goleiro</option>
+                            <option value="14">2 times · com goleiro</option>
+                            <option value="todos_sem_goleiro">Todos · sem goleiro</option>
+                            <option value="todos" selected>Todos · com goleiro</option>
+                        </select>
+                    </label>
+                    <label class="opc-campo">Máx. de times
+                        <input type="number" id="limite-times-input" placeholder="Sem limite" min="2">
+                    </label>
+                </div>
+                <div class="opc-checks">
+                    <label id="opcao-terceiro-lugar" class="opc-check" style="display:none;" title="+1 jogo entre os perdedores das semifinais"><input type="checkbox" id="terceiro-lugar" checked> Disputa de 3º lugar</label>
+                    <label class="opc-check" title="Desmarcado: só equilibra a força, sem olhar a posição"><input type="checkbox" id="equilibrar-posicoes" checked> Equilibrar posições</label>
+                    <label class="opc-check" title="Desmarcado: foca 100% no equilíbrio técnico"><input type="checkbox" id="priorizar-ordem"> Priorizar ordem de chegada</label>
+                    <label class="opc-check" title="Convidados ficam no time que entra por último na fila"><input type="checkbox" id="convidados-no-fim"> Convidados no último time</label>
                 </div>
             </details>
             <button id="btn-gerar-equipes" class="hidden-public" onclick="iniciarSorteioComSuspense()" style="background: var(--accent-dark); margin: 0 0 15px; font-size:16px; padding:16px;">🎲 Gerar Equipes</button>
