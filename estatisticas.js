@@ -26,7 +26,7 @@ function rankParse(v) { if (v == null) return null; if (typeof v === 'string') {
 function normalizarDadosRpc(d) {
     d = d || {};
     return { partidas: (d.partidas || []).map(p => ({ id: p.id, data: p.data, jogos: rankParse(p.jogos) || [], escalacao: (rankParse(p.escalacao) || []).filter(j => j && j.nome) })),
-             presencas: (d.presencas || []).map(x => ({ p: x.p, j: x.j })), jogadores: d.jogadores || [] };
+             presencas: (d.presencas || []).map(x => ({ p: x.p, j: x.j })), jogadores: d.jogadores || [], campeao: rankParse(d.campeao) || null };
 }
 async function carregarDadosRanking() {
     if (window.isModoPublico) {
@@ -132,6 +132,7 @@ async function carregarRanking(forcar) {
         window.rankEstado.carregando = false;
     }
     renderizarRanking();
+    if (typeof renderizarCampeaoSemana === 'function' && !document.querySelector('#campeao-semana .campeao-editor')) renderizarCampeaoSemana('campeao-semana', window.isModoPublico ? (window.rankEstado.dados && window.rankEstado.dados.campeao) : (currentProfile && currentProfile.campeao_json));
 }
 // Quem é cada nome: elenco atual tem prioridade; quem saiu usa a última escalação em que apareceu.
 function infoJogadores(babas) {
@@ -235,6 +236,7 @@ async function abrirPerfilPessoal(codigo) {
     if (!window.rankEstado.dados.jogadores.some(j => j.nome === data.jogador.nome)) window.rankEstado.dados.jogadores.push(data.jogador);
     window.rankAlvo = 'ranking-pessoal'; window.perfilAlvo = 'perfil-pessoal-conteudo'; window.perfilPeriodo = 'carreira';
     renderizarRanking(); abrirPerfilJogador(data.jogador.nome); renderizarFinanceiroPessoal(); renderizarPresencaPessoal();
+    if (typeof renderizarCampeaoSemana === 'function') renderizarCampeaoSemana('pp-campeao', window.rankEstado.dados.campeao);
     window.history.replaceState({}, '', window.location.pathname + '?jogador=' + encodeURIComponent(codigo));
     return true;
 }

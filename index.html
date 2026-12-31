@@ -83,6 +83,7 @@
         <div class="page-view" id="pp-aba-presenca"><div class="card perfil-pessoal-card" id="pp-presenca"></div></div>
         <div class="page-view active" id="pp-aba-perfil">
             <div id="pp-voltar" style="display:none; margin-bottom:10px;"><button type="button" class="btn-small btn-acao-outline" style="width:auto;" onclick="voltarMeuPerfil()">← Meu perfil</button></div>
+            <div id="pp-campeao"></div>
             <div class="card perfil-pessoal-card"><div id="perfil-pessoal-conteudo"></div></div>
             <div class="card-secao-stats">
                 <div class="header-secao-stats"><span>🏆 Ranking do baba</span></div>
@@ -297,6 +298,11 @@
             </div>
 
             <div class="card-secao-stats">
+                <div class="header-secao-stats"><span>🏆 Campeão da semana</span></div>
+                <div id="campeao-semana" style="padding: 12px;"></div>
+            </div>
+
+            <div class="card-secao-stats">
                 <div class="header-secao-stats"><span>🏆 Ranking</span><button type="button" class="btn-small btn-acao-outline" style="width:auto;" onclick="carregarRanking(true)">↻ Atualizar</button></div>
                 <div id="ranking-conteudo" style="padding: 12px;"><p class="rank-vazio">Carregando...</p></div>
             </div>
@@ -456,6 +462,13 @@
             </div>
         </div>
 
+        <div id="modal-time-campo" class="modal-overlay modal-perfil" style="display:none;" onclick="if(event.target===this) fecharTimeCampo()">
+            <div class="modal-content perfil-content" role="dialog" aria-modal="true" aria-label="Time em campo">
+                <button type="button" class="perfil-fechar" onclick="fecharTimeCampo()" aria-label="Fechar">✕</button>
+                <div id="time-campo-conteudo"></div>
+            </div>
+        </div>
+
         <div id="modal-perfil-jogador" class="modal-overlay modal-perfil" style="display:none;" onclick="if(event.target===this) fecharPerfilJogador()">
             <div class="modal-content perfil-content" role="dialog" aria-modal="true" aria-label="Perfil do jogador">
                 <button type="button" class="perfil-fechar" onclick="fecharPerfilJogador()" aria-label="Fechar">✕</button>
@@ -542,5 +555,6 @@
     <script src="estatisticas.js"></script>
     <script src="presenca.js"></script>
     <script src="ficha.js"></script>
+    <script src="campeao.js"></script>
 </body>
 </html>
