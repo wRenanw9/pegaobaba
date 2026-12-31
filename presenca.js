@@ -32,10 +32,11 @@ function montarListaPresenca() {
     let vao = [], naoVao = [];
     lp.linhas.forEach(l => { let j = porId[l.jogador_id]; if (!j) return; (l.vai ? vao : naoVao).push({ ...l, nome: j.nome, posicao: j.posicao }); });
     let responderam = new Set(lp.linhas.map(l => l.jogador_id));
-    let semResposta = (jogadores || []).filter(j => j.tipo === 'Mensalista' && !responderam.has(j.id)).map(j => j.nome).sort((a, b) => a.localeCompare(b));
+    let semRespostaJ = (jogadores || []).filter(j => j.tipo === 'Mensalista' && !responderam.has(j.id)).sort((a, b) => a.nome.localeCompare(b.nome));
+    let semResposta = semRespostaJ.map(j => j.nome);
     let noElenco = new Set((jogadores || []).map(j => j.nome.trim().toLowerCase()));
     let totConv = vao.reduce((t, l) => t + l.convidados.filter(c => noElenco.has(c.nome.trim().toLowerCase())).length, 0);
-    return { vao, naoVao, semResposta, totConv };
+    return { vao, naoVao, semResposta, semRespostaJ, totConv };
 }
 function atualizarResumoListaPresenca(m) {
     let r = document.getElementById('resumo-lista-presenca'); if (r) r.innerText = m ? `${m.vao.length} confirmados${m.totConv ? ' + ' + m.totConv + ' conv.' : ''}` : '';
@@ -51,6 +52,7 @@ function renderizarListaPresenca() {
     const opNivel = (v) => '<option value="">Nota…</option>' + NOTAS_LISTA.map(([n, t]) => `<option value="${n}"${String(v || '') === n ? ' selected' : ''}>${t}</option>`).join('');
     let pendentes = 0;
     let itens = m.vao.map((l, i) => `<li><span class="lp-nome">${escapeHTML(l.nome)}</span> ${sig(l.posicao)}
+        <button type="button" class="lp-x" title="Marcar que não vai" onclick="marcarPresencaAdm('${l.jogador_id}', false)">não vai</button>
         ${l.convidados.map((c, k) => {
             if (nomesElenco.has(c.nome.trim().toLowerCase())) return `<div class="lp-conv">↳ ${escapeHTML(c.nome)} ${sig(c.posicao)} <small>convidado de ${escapeHTML(l.nome)}</small> <small class="txt-ok">· aprovado</small>
                 <button type="button" class="lp-x" title="Tirar da lista" onclick="removerConvidadoDaLista(${l.id}, ${k})">✕</button></div>`;
@@ -71,8 +73,17 @@ function renderizarListaPresenca() {
         <p class="kicker-perfil">✅ Confirmados · ${m.vao.length}${m.totConv ? ' + ' + m.totConv + ' convidado' + (m.totConv > 1 ? 's' : '') : ''}</p>
         ${pendentes ? `<p class="lp-aviso">⏳ ${pendentes} convidado${pendentes > 1 ? 's' : ''} esperando a sua avaliação: confira o nome, a posição, escolha a nota e aprove ou recuse.</p>` : ''}
         ${itens ? `<ol class="lista-confirmados">${itens}</ol>` : '<p class="rank-vazio">Ninguém confirmou ainda.</p>'}
-        ${m.naoVao.length ? `<p class="kicker-perfil">❌ Não vão · ${m.naoVao.length}</p><p class="lp-texto">${m.naoVao.map(l => escapeHTML(l.nome)).join(', ')}</p>` : ''}
-        ${m.semResposta.length ? `<p class="kicker-perfil">⏳ Sem resposta · ${m.semResposta.length}</p><p class="lp-texto">${m.semResposta.map(escapeHTML).join(', ')}</p>` : ''}
+        ${m.vao.length ? `<details class="lp-add-conv"><summary>➕ Adicionar convidado (pelo ADM)</summary>
+            <div class="lp-aval-campos" style="margin-top:8px;">
+                <select id="adm-conv-socio" aria-label="Sócio responsável" style="grid-column:1/-1;"><option value="">Convidado de qual sócio?</option>${m.vao.map(l => `<option value="${l.id}">${escapeHTML(l.nome)}</option>`).join('')}</select>
+                <input type="text" id="adm-conv-nome" maxlength="40" placeholder="Nome do convidado">
+                <select id="adm-conv-pos" aria-label="Posição">${opPos('Meia')}</select>
+                <select id="adm-conv-nivel" aria-label="Nota">${opNivel('')}</select>
+            </div>
+            <button type="button" class="btn-small btn-vou" style="width:100%; margin-top:6px;" onclick="adicionarConvidadoAdm(this)">✔ Adicionar à lista</button>
+            <p class="pres-dica">Entra direto no elenco e na lista, ligado ao sócio (a diária fica com ele).</p></details>` : ''}
+        ${m.naoVao.length ? `<p class="kicker-perfil">❌ Não vão · ${m.naoVao.length}</p><div class="lp-chips">${m.naoVao.map(l => `<button type="button" class="lp-chip" title="Marcar que vai" onclick="marcarPresencaAdm('${l.jogador_id}', true)">${escapeHTML(l.nome)} <b>＋</b></button>`).join('')}</div>` : ''}
+        ${m.semRespostaJ.length ? `<p class="kicker-perfil">⏳ Sem resposta · ${m.semRespostaJ.length}</p><p class="pres-dica" style="margin-top:0;">Toque no nome para confirmar a presença pelo jogador (dá para desfazer em “não vai”).</p><div class="lp-chips">${m.semRespostaJ.map(j => `<button type="button" class="lp-chip" title="Confirmar presença" onclick="marcarPresencaAdm('${j.id}', true)">${escapeHTML(j.nome)} <b>＋</b></button>`).join('')}</div>` : ''}
         <div class="lp-botoes">
             <button type="button" class="btn-whatsapp" onclick="copiarListaPresenca(this)">📋 Copiar lista para o WhatsApp</button>
             <button type="button" class="btn-small btn-acao-outline" style="width:auto;" onclick="carregarListaPresenca()">↻ Atualizar</button>
@@ -129,6 +140,41 @@ async function aprovarConvidado(idConf, k, btn) {
     }
     (data || []).forEach(j => jogadores.push({ ...j, presente: false, ordemChegada: 0, pagou: false, pagamentos_json: {} }));
     atualizarListas(); renderizarListaPresenca();
+}
+
+// ADM confirma (ou tira) a presença de um sócio, como se ele tivesse respondido pelo app.
+async function marcarPresencaAdm(jogadorId, vai) {
+    let lp = window.listaPresenca; if (!lp || !currentUser) return; let j = (jogadores || []).find(x => x.id === jogadorId); if (!j) return;
+    let l = lp.linhas.find(x => x.jogador_id === jogadorId);
+    if (!vai && l && l.convidados.length && !confirm(`${j.nome} tem ${l.convidados.length} convidado(s) na lista. Marcar que não vai tira os convidados também. Continuar?`)) return;
+    if (!vai && !l) return;
+    let campos = { vai, convidados: vai && l ? l.convidados : [], atualizado_em: new Date().toISOString() };
+    let r = l ? await db.from('confirmacoes').update(campos).eq('id', l.id).select()
+              : await db.from('confirmacoes').insert([{ ...campos, user_id: currentUser.id, jogador_id: jogadorId, data_baba: lp.data }]).select();
+    if (r.error) return alert(/row-level|policy|permission/i.test(r.error.message || '') ? 'Falta rodar o comando do banco (presenca_adm.sql) no Supabase.' : 'Não foi possível salvar: ' + r.error.message);
+    carregarListaPresenca();
+}
+// ADM adiciona um convidado já aprovado: entra no elenco (ligado ao sócio) e na lista do baba.
+async function adicionarConvidadoAdm(btn) {
+    let lp = window.listaPresenca; if (!lp || !currentUser) return;
+    let idConf = parseInt(document.getElementById('adm-conv-socio').value); let l = lp.linhas.find(x => x.id === idConf);
+    let nome = (document.getElementById('adm-conv-nome').value || '').trim().replace(/\s+/g, ' ');
+    let posicao = document.getElementById('adm-conv-pos').value; let nivel = document.getElementById('adm-conv-nivel').value;
+    if (!l) return alert('Escolha o sócio que trouxe o convidado.');
+    if (!nome) return alert('Digite o nome do convidado.');
+    if (!nivel) return alert('Escolha a nota do convidado.');
+    let existente = (jogadores || []).find(j => j.nome.trim().toLowerCase() === nome.toLowerCase());
+    if (existente && existente.tipo !== 'Convidado') return alert(`"${nome}" já é do elenco como ${existente.tipo}. Use outro nome.`);
+    if (btn) { btn.disabled = true; btn.innerText = 'Salvando...'; }
+    if (!existente) {
+        const { data, error } = await db.from('jogadores').insert([{ nome, tipo: 'Convidado', posicao, nivel, pagamentos_json: {}, user_id: currentUser.id, responsavel_id: l.jogador_id }]).select();
+        if (error) { alert('Erro: ' + error.message); if (btn) btn.disabled = false; return; }
+        (data || []).forEach(j => jogadores.push({ ...j, presente: false, ordemChegada: 0, pagou: false, pagamentos_json: {} })); atualizarListas();
+    }
+    let nova = [...l.convidados, { nome, posicao, nivel }];
+    const { error: e2 } = await db.from('confirmacoes').update({ convidados: nova }).eq('id', l.id);
+    if (e2) { alert('Não foi possível colocar na lista: ' + e2.message); if (btn) btn.disabled = false; return; }
+    l.convidados = nova; renderizarListaPresenca();
 }
 
 async function salvarDiaBaba() {
