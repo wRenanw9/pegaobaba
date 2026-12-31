@@ -82,13 +82,15 @@ function renderizarListaPresenca() {
 function textoListaPresenca() {
     let m = montarListaPresenca(); let lp = window.listaPresenca; if (!m) return '';
     let baba = (currentProfile && currentProfile.nome_baba) || 'Baba';
-    let l = [`⚽ *${baba.toUpperCase()}*`, `📅 ${textoDataBaba(lp.data)}`, '', `✅ *Confirmados (${m.vao.length}${m.totConv ? ' + ' + m.totConv + ' conv.' : ''})*`];
-    let noElenco = new Set((jogadores || []).map(j => j.nome.trim().toLowerCase())); let aguardando = [];
-    let n = 0; m.vao.forEach(x => { l.push(`${++n}. ${x.nome}`); x.convidados.forEach(c => { if (noElenco.has(c.nome.trim().toLowerCase())) l.push(`${++n}. ${c.nome} _(convidado de ${x.nome})_`); else aguardando.push(`${c.nome} (de ${x.nome})`); }); });
+    let noElenco = new Set((jogadores || []).map(j => j.nome.trim().toLowerCase())); let convidados = [], aguardando = [];
+    m.vao.forEach(x => x.convidados.forEach(c => (noElenco.has(c.nome.trim().toLowerCase()) ? convidados : aguardando).push(`${c.nome} _(de ${x.nome})_`)));
+    let l = [`⚽ *${baba.toUpperCase()}*`, `📅 ${textoDataBaba(lp.data)}`, '', `✅ *Sócios confirmados (${m.vao.length})*`];
+    m.vao.forEach((x, i) => l.push(`${i + 1}. ${x.nome}`));
     if (!m.vao.length) l.push('— ninguém ainda');
+    if (convidados.length) { l.push('', `👥 *Convidados (${convidados.length})*`); convidados.forEach((c, i) => l.push(`${i + 1}. ${c}`)); }
     if (aguardando.length) l.push('', `🕓 *Convidados aguardando o ADM:* ${aguardando.join(', ')}`);
+    l.push('', `*Total: ${m.vao.length + convidados.length} jogadores*`);
     if (m.naoVao.length) l.push('', `❌ *Não vão:* ${m.naoVao.map(x => x.nome).join(', ')}`);
-    if (m.semResposta.length) l.push('', `⏳ *Sem resposta:* ${m.semResposta.join(', ')}`);
     l.push('', '👉 Confirme pelo seu perfil no app (código pessoal).');
     return l.join('\n');
 }
