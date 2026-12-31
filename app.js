@@ -1716,6 +1716,7 @@ function atualizarListaJogosDaRodada() {
     window.jogosDaRodada.forEach((j, originalIndex) => {
         if (j.tipo === 'modo') return;
         let btnExcluirHtml = (window.partidaSalva || window.isModoPublico) ? '' : `<button class="btn-excluir-mini" onclick="removerJogo(${originalIndex})">X</button>`;
+        let btnCartaoHtml = (window.isModoPublico || j.tipo === 'ajuste') ? '' : `<button type="button" class="btn-cartao-hist" onclick="abrirCartaoHistorico(${originalIndex})">🟨 Cartão</button>`;
         
         if (j.tipo === 'ajuste') {
             let sinal = j.gols > 0 ? '+' : '';
@@ -1740,7 +1741,7 @@ function atualizarListaJogosDaRodada() {
                 penaltisHtml = `<div style="font-size: 11px; color: var(--text-muted); font-weight: bold; text-align: center; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border);">${textoSorteioEmpate(j)}</div>`;
             }
 
-            let cardHtml = `<div style="background: var(--white); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px;"><div style="font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between;"><span>Partida ${numPartidaCount}</span>${btnExcluirHtml}</div><div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600;"><div style="flex:1; text-align:right;">${escapeHTML(j.equipe_a_nome)}</div><div class="placar-box" style="margin: 0 10px;">${j.gols_a.length} x ${j.gols_b.length}</div><div style="flex:1; text-align:left;">${escapeHTML(j.equipe_b_nome)}</div></div>${detalhesGolsHtml}${penaltisHtml}</div>`;
+            let cardHtml = `<div style="background: var(--white); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px;"><div style="font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between;"><span>Partida ${numPartidaCount}</span><span style="display:flex; gap:6px; align-items:center;">${btnCartaoHtml}${btnExcluirHtml}</span></div><div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600;"><div style="flex:1; text-align:right;">${escapeHTML(j.equipe_a_nome)}</div><div class="placar-box" style="margin: 0 10px;">${j.gols_a.length} x ${j.gols_b.length}</div><div style="flex:1; text-align:left;">${escapeHTML(j.equipe_b_nome)}</div></div>${detalhesGolsHtml}${penaltisHtml}</div>`;
             htmlCompleto = cardHtml + htmlCompleto;
             numPartidaCount++;
         }
