@@ -216,7 +216,7 @@ function posicaoNoRanking(st, nome, chave) {
 window.perfilPeriodo = 'ano';
 function abrirPerfilJogador(nome) {
     window.perfilNome = nome;
-    if (window.modoPerfilPessoal) { renderizarPerfilJogador(); let v = document.getElementById('pp-voltar'); if (v) v.style.display = nome === window.meuNome ? 'none' : 'block'; window.scrollTo(0, 0); return; }
+    if (window.modoPerfilPessoal) { if (typeof mudarAbaPessoal === 'function' && window.perfilPessoalPronto) mudarAbaPessoal('perfil'); renderizarPerfilJogador(); let v = document.getElementById('pp-voltar'); if (v) v.style.display = nome === window.meuNome ? 'none' : 'block'; window.scrollTo(0, 0); return; }
     renderizarPerfilJogador(); let m = document.getElementById('modal-perfil-jogador'); if (m) { m.style.display = 'flex'; m.scrollTop = 0; }
 }
 
@@ -235,6 +235,7 @@ async function abrirPerfilPessoal(codigo) {
     window.rankAlvo = 'ranking-pessoal'; window.perfilAlvo = 'perfil-pessoal-conteudo'; window.perfilPeriodo = 'carreira';
     renderizarRanking(); abrirPerfilJogador(data.jogador.nome); renderizarFinanceiroPessoal(); renderizarPresencaPessoal();
     if (typeof renderizarCampeaoSemana === 'function') renderizarCampeaoSemana('pp-campeao', window.rankEstado.dados.campeao);
+    window.perfilPessoalPronto = true;
     window.history.replaceState({}, '', window.location.pathname + '?jogador=' + encodeURIComponent(codigo));
     return true;
 }
@@ -280,7 +281,7 @@ function htmlConvidadosDoSocio(p, real) {
 }
 function mudarAbaPessoal(aba) {
     document.querySelectorAll('.pp-aba').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
-    ['perfil', 'financeiro', 'presenca'].forEach(a => { let el = document.getElementById('pp-aba-' + a); if (el) el.classList.toggle('active', a === aba); });
+    ['perfil', 'baba', 'financeiro', 'presenca'].forEach(a => { let el = document.getElementById('pp-aba-' + a); if (el) el.classList.toggle('active', a === aba); });
     window.scrollTo(0, 0);
 }
 function renderizarFinanceiroPessoal() { let el = document.getElementById('pp-financeiro'); if (el) el.innerHTML = htmlMeusPagamentos() || '<p class="rank-vazio">Sem informações de pagamento.</p>'; }

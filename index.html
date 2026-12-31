@@ -76,6 +76,7 @@
         </div>
         <div class="pp-abas" role="tablist">
             <button type="button" class="pp-aba ativo" data-aba="perfil" onclick="mudarAbaPessoal('perfil')">⭐ Perfil</button>
+            <button type="button" class="pp-aba" data-aba="baba" onclick="mudarAbaPessoal('baba')">🏆 Baba</button>
             <button type="button" class="pp-aba" data-aba="financeiro" onclick="mudarAbaPessoal('financeiro')">💰 Financeiro</button>
             <button type="button" class="pp-aba" data-aba="presenca" onclick="mudarAbaPessoal('presenca')">📅 Presença</button>
         </div>
@@ -83,8 +84,10 @@
         <div class="page-view" id="pp-aba-presenca"><div class="card perfil-pessoal-card" id="pp-presenca"></div></div>
         <div class="page-view active" id="pp-aba-perfil">
             <div id="pp-voltar" style="display:none; margin-bottom:10px;"><button type="button" class="btn-small btn-acao-outline" style="width:auto;" onclick="voltarMeuPerfil()">← Meu perfil</button></div>
-            <div id="pp-campeao"></div>
             <div class="card perfil-pessoal-card"><div id="perfil-pessoal-conteudo"></div></div>
+        </div>
+        <div class="page-view" id="pp-aba-baba">
+            <div id="pp-campeao"></div>
             <div class="card-secao-stats">
                 <div class="header-secao-stats"><span>🏆 Ranking do baba</span></div>
                 <div id="ranking-pessoal" style="padding: 12px;"></div>

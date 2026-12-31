@@ -560,3 +560,5 @@ body, :root[data-theme] body { background-color: var(--black); }
 .cartao-cores { display: flex; gap: 6px; }
 .cartao-cor { flex: 1; margin: 0; padding: 9px 4px; font-size: 13px; font-weight: 700; background: transparent !important; color: var(--text) !important; border: 1px solid #3a3a3e; border-radius: 8px; }
 .cartao-cor.ativo { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; color: var(--gold-l, #E6C887) !important; }
+.pp-abas { gap: 4px; padding: 12px 12px 0; }
+.pp-aba { padding: 9px 2px; font-size: 12px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
