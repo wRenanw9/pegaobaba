@@ -381,6 +381,12 @@
             </div>
 
             <div class="card" style="padding: 15px; margin-bottom: 15px;">
+                <h3 style="font-size: 14px; margin-top:0; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom: 10px;">💳 Chave PIX do Baba</h3>
+                <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Aparece para cada jogador no quadro "Meus pagamentos" do perfil pessoal, com botão para copiar.</p>
+                <div style="display:flex; gap:10px;"><label for="chave-pix-input" class="sr-only">Chave PIX</label><input type="text" id="chave-pix-input" placeholder="E-mail, telefone, CPF/CNPJ ou chave aleatória" autocomplete="off" style="margin-bottom:0; padding: 10px;"><button onclick="salvarChavePix()" style="width:auto; padding:0 20px; font-size: 13px;">Salvar</button></div>
+            </div>
+
+            <div class="card" style="padding: 15px; margin-bottom: 15px;">
                 <h3 style="font-size: 14px; margin-top:0; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom: 10px;">⚽ Tamanho das Equipes</h3>
                 <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Jogadores por time <strong>(incluindo goleiro)</strong>:</p>
                 <div style="display:flex; gap:10px;"><input type="number" id="jogadores-por-time-input" min="3" max="15" value="7" style="margin-bottom:0; padding: 10px; font-weight: 700;"><button onclick="salvarJogadoresPorTime()" style="width:auto; padding:0 20px; font-size: 13px;">Salvar</button></div>

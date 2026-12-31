@@ -263,7 +263,12 @@ function htmlMeusPagamentos() {
         if (p.valor_diaria) html += `<div class="pag-linha">Diária: <b>${real(p.valor_diaria)}</b></div>`;
         d.slice(-6).reverse().forEach(x => { let dt = new Date(x.data + 'T12:00:00'); html += `<div class="pag-linha">${isNaN(dt) ? escapeHTML(x.data) : dt.toLocaleDateString('pt-BR')}: <b>${real(x.valor)}</b></div>`; });
     }
+    if (p.pix) html += `<div class="pag-pix"><span>Chave PIX</span><b id="pag-pix-chave">${escapeHTML(p.pix)}</b><button type="button" class="btn-small" onclick="copiarPixPerfil(this)">📋 Copiar chave</button></div>`;
     return html + '<div class="pag-obs">Dúvidas sobre pagamento? Fale com o organizador.</div></div>';
+}
+function copiarPixPerfil(btn) {
+    let chave = (window.meuPagamento && window.meuPagamento.pix) || ''; if (!chave) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(chave) : Promise.reject()).then(() => { btn.innerText = '✅ Copiada'; setTimeout(() => btn.innerText = '📋 Copiar chave', 2500); }).catch(() => prompt('Copie a chave PIX:', chave));
 }
 function voltarMeuPerfil() { abrirPerfilJogador(window.meuNome); }
 function sairPerfilPessoal() { try { localStorage.removeItem('baba_meu_codigo'); } catch (e) {} window.location.href = window.location.pathname; }

@@ -426,3 +426,7 @@ body, :root[data-theme] body { background-color: var(--black); }
 .pag-mes span { font-size: 10px; font-weight: 700; }
 .pag-mes.ok span { color: #6EE7A8; } .pag-mes.pend { border-color: rgba(239,68,68,.35); } .pag-mes.pend span { color: #FCA5A5; }
 .pag-obs { font-size: 11px; color: var(--text-muted); margin-top: 10px; }
+.pag-pix { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; padding: 10px; border: 1px dashed var(--gold); border-radius: 6px; background: #0E0E0F; }
+.pag-pix span { flex: 0 0 100%; font-size: 11px; color: var(--gold); text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+.pag-pix b { flex: 1; min-width: 0; word-break: break-all; font-size: 15px; color: var(--dark); }
+.pag-pix button { width: auto; flex: 0 0 auto; }

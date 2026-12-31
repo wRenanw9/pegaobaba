@@ -4,6 +4,7 @@
 
 -- 1) Coluna com o código pessoal (6 caracteres), gerado sozinho
 alter table public.jogadores add column if not exists codigo_jogador text;
+alter table public.profiles add column if not exists chave_pix text;
 create unique index if not exists jogadores_codigo_jogador_key on public.jogadores (codigo_jogador);
 
 create or replace function public.gerar_codigo_jogador()
@@ -80,6 +81,7 @@ returns json language sql stable security definer set search_path = public as $$
     'pagamento', json_build_object(
         'mensalidades', to_jsonb(j)->'pagamentos_json',
         'desde', to_jsonb(j)->>'created_at',
+        'pix', to_jsonb(pr)->>'chave_pix',
         'valor_mensalidade', to_jsonb(pr)->'valor_padrao_mensalista',
         'valor_diaria', to_jsonb(pr)->'valor_padrao_convidado',
         'diarias', (select coalesce(json_agg(json_build_object('data', e->>'data', 'valor', e->'valor') order by e->>'data'), '[]'::json)

@@ -1,5 +1,8 @@
--- Atualiza perfil_jogador para incluir os pagamentos do próprio jogador.
--- 4) Perfil do jogador pelo código pessoal (só leitura)
+-- Atualiza perfil_jogador para incluir os pagamentos do próprio jogador e a chave PIX do baba.
+-- Chave PIX de cada organizador (editada na aba Conta)
+alter table public.profiles add column if not exists chave_pix text;
+
+-- Perfil do jogador pelo código pessoal (só leitura)
 create or replace function public.perfil_jogador(codigo text)
 returns json language sql stable security definer set search_path = public as $$
   select json_build_object(
@@ -9,6 +12,7 @@ returns json language sql stable security definer set search_path = public as $$
     'pagamento', json_build_object(
         'mensalidades', to_jsonb(j)->'pagamentos_json',
         'desde', to_jsonb(j)->>'created_at',
+        'pix', to_jsonb(pr)->>'chave_pix',
         'valor_mensalidade', to_jsonb(pr)->'valor_padrao_mensalista',
         'valor_diaria', to_jsonb(pr)->'valor_padrao_convidado',
         'diarias', (select coalesce(json_agg(json_build_object('data', e->>'data', 'valor', e->'valor') order by e->>'data'), '[]'::json)
