@@ -106,7 +106,8 @@
 
         <!-- ABA 1: ELENCO -->
         <div id="view-elenco" class="page-view organizer-only">
-            <div class="card hidden-public" id="card-formulario">
+            <button type="button" id="btn-abrir-form-elenco" class="btn-add-elenco hidden-public" onclick="abrirFormElenco()">➕ Adicionar jogador</button>
+            <div class="card hidden-public" id="card-formulario" style="display:none;">
                 <h2 id="titulo-form">Adicionar ao Elenco</h2>
                 <label for="nome" class="sr-only">Nome do jogador</label>
                 <input type="text" id="nome" placeholder="Nome Completo ou Apelido" autocomplete="off">
@@ -124,6 +125,7 @@
                 <div style="display: flex; gap: 10px;">
                     <button id="btn-adicionar" onclick="adicionarJogador()">Incluir Jogador</button>
                     <button id="btn-cancelar-edicao" onclick="cancelarEdicao()" style="display: none; background-color: var(--text-muted);">Cancelar</button>
+                    <button type="button" id="btn-fechar-form-elenco" onclick="fecharFormElenco()" style="background-color: var(--text-muted);">Fechar</button>
                 </div>
             </div>
 
@@ -472,6 +474,13 @@
         </div>
 
         <!-- MODAIS DA SÚMULA -->
+        <div id="modal-ficha-jogador" class="modal-overlay modal-perfil" style="display:none;" onclick="if(event.target===this) fecharFichaJogador()">
+            <div class="modal-content perfil-content" role="dialog" aria-modal="true" aria-label="Página do jogador">
+                <button type="button" class="perfil-fechar" onclick="fecharFichaJogador()" aria-label="Fechar">✕</button>
+                <div id="ficha-jogador-conteudo"></div>
+            </div>
+        </div>
+
         <div id="modal-perfil-jogador" class="modal-overlay modal-perfil" style="display:none;" onclick="if(event.target===this) fecharPerfilJogador()">
             <div class="modal-content perfil-content" role="dialog" aria-modal="true" aria-label="Perfil do jogador">
                 <button type="button" class="perfil-fechar" onclick="fecharPerfilJogador()" aria-label="Fechar">✕</button>
@@ -557,5 +566,6 @@
     <script src="app.js"></script>
     <script src="estatisticas.js"></script>
     <script src="presenca.js"></script>
+    <script src="ficha.js"></script>
 </body>
 </html>
