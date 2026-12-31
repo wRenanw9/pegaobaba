@@ -413,3 +413,16 @@ body, :root[data-theme] body { background-color: var(--black); }
 .auth-caixa form { margin: 0; }
 .perfil-pessoal-card { padding: 18px 14px; }
 #perfil-pessoal-container .top-bar h1 { font-size: 24px; }
+/* Meus pagamentos (perfil pessoal) */
+.pag-box { background: #141415; border: 1px solid var(--linha-ouro); border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+.pag-resumo { font-weight: 700; font-size: 14px; padding: 8px 10px; border-radius: 6px; margin-bottom: 8px; background: #1A1A1C; }
+.pag-resumo.ok { color: #6EE7A8; border: 1px solid rgba(47,163,107,.45); }
+.pag-resumo.pend { color: #FCA5A5; border: 1px solid rgba(239,68,68,.45); }
+.pag-linha { font-size: 13px; color: var(--text-muted); margin: 4px 0; }
+.pag-linha b { color: var(--dark); }
+.pag-meses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.pag-mes { text-align: center; padding: 6px 2px; border-radius: 6px; background: #1A1A1C; border: 1px solid var(--border); }
+.pag-mes b { display: block; font-family: var(--f-display); font-size: 18px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; line-height: 1; }
+.pag-mes span { font-size: 10px; font-weight: 700; }
+.pag-mes.ok span { color: #6EE7A8; } .pag-mes.pend { border-color: rgba(239,68,68,.35); } .pag-mes.pend span { color: #FCA5A5; }
+.pag-obs { font-size: 11px; color: var(--text-muted); margin-top: 10px; }

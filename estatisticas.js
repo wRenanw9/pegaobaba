@@ -226,7 +226,7 @@ async function abrirPerfilPessoal(codigo) {
     let data = null; try { const r = await db.rpc('perfil_jogador', { codigo }); if (r.error) return false; data = rankParse(r.data); } catch (e) { return false; }
     if (!data || !data.jogador) return false;
     try { localStorage.setItem('baba_meu_codigo', codigo); } catch (e) {}
-    window.modoPerfilPessoal = true; window.isModoPublico = true; window.meuNome = data.jogador.nome;
+    window.modoPerfilPessoal = true; window.isModoPublico = true; window.meuNome = data.jogador.nome; window.meuJogador = data.jogador; window.meuPagamento = data.pagamento || null;
     ['auth-container', 'app-container'].forEach(id => { let el = document.getElementById(id); if (el) el.style.display = 'none'; });
     let cont = document.getElementById('perfil-pessoal-container'); if (cont) cont.style.display = 'block';
     let tit = document.getElementById('pp-titulo'); if (tit) tit.innerText = (data.baba && data.baba.nome) || 'Pega o Baba';
@@ -237,6 +237,33 @@ async function abrirPerfilPessoal(codigo) {
     renderizarRanking(); abrirPerfilJogador(data.jogador.nome);
     window.history.replaceState({}, '', window.location.pathname + '?jogador=' + encodeURIComponent(codigo));
     return true;
+}
+// Quadro de pagamentos: só no perfil pessoal do próprio jogador (os dados nem chegam para os outros).
+function htmlMeusPagamentos() {
+    let p = window.meuPagamento; let j = window.meuJogador || {}; if (!p) return '';
+    const real = (v) => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',');
+    const nomeMes = (k) => { let [a, m] = k.split('-').map(Number); return new Date(a, m - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); };
+    let html = '<p class="kicker-perfil">💰 Meus pagamentos <span class="selo-jog saiu">só você vê</span></p><div class="pag-box">';
+    if (j.tipo === 'Mensalista') {
+        let pag = rankParse(p.mensalidades) || {}; let valor = Number(p.valor_mensalidade) || 0;
+        let hoje = new Date(); let ano = hoje.getFullYear(); let mesHoje = hoje.getMonth();
+        let desde = p.desde ? new Date(p.desde) : null; let mesIni = (desde && !isNaN(desde) && desde.getFullYear() === ano) ? desde.getMonth() : 0;
+        let pend = 0, linhas = '';
+        for (let m = mesIni; m <= mesHoje; m++) {
+            let k = `${ano}-${String(m + 1).padStart(2, '0')}`; let v = pag[k]; let ok = !!v; if (!ok) pend++;
+            linhas += `<div class="pag-mes ${ok ? 'ok' : 'pend'}"><b>${nomeMes(k)}</b><span>${ok ? (typeof v === 'number' ? real(v) : 'Pago') : 'Pendente'}</span></div>`;
+        }
+        let emDia = pend === 0;
+        html += `<div class="pag-resumo ${emDia ? 'ok' : 'pend'}">${emDia ? '✅ Mensalidade em dia' : `⚠️ ${pend} ${pend === 1 ? 'mês pendente' : 'meses pendentes'}${valor ? ' · ' + real(pend * valor) : ''}`}</div>`;
+        if (valor) html += `<div class="pag-linha">Mensalidade: <b>${real(valor)}</b></div>`;
+        html += `<div class="pag-meses">${linhas}</div>`;
+    } else {
+        let d = (rankParse(p.diarias) || []).filter(x => x && x.data);
+        html += `<div class="pag-resumo ${d.length ? 'ok' : ''}">${d.length ? `✅ ${d.length} ${d.length === 1 ? 'diária paga' : 'diárias pagas'}` : 'Nenhuma diária registrada'}</div>`;
+        if (p.valor_diaria) html += `<div class="pag-linha">Diária: <b>${real(p.valor_diaria)}</b></div>`;
+        d.slice(-6).reverse().forEach(x => { let dt = new Date(x.data + 'T12:00:00'); html += `<div class="pag-linha">${isNaN(dt) ? escapeHTML(x.data) : dt.toLocaleDateString('pt-BR')}: <b>${real(x.valor)}</b></div>`; });
+    }
+    return html + '<div class="pag-obs">Dúvidas sobre pagamento? Fale com o organizador.</div></div>';
 }
 function voltarMeuPerfil() { abrirPerfilJogador(window.meuNome); }
 function sairPerfilPessoal() { try { localStorage.removeItem('baba_meu_codigo'); } catch (e) {} window.location.href = window.location.pathname; }
@@ -273,6 +300,7 @@ function renderizarPerfilJogador() {
         <h3 class="perfil-titulo">${escapeHTML(nome)}</h3>
         <div class="rank-chips">${RANK_PERIODOS.map(([k, r]) => `<button type="button" class="chip-rank ${per === k ? 'ativo' : ''}" onclick="mudarPeriodoPerfil('${k}')">${r}</button>`).join('')}</div>
         ${posR.length ? `<p class="perfil-posicoes">🏆 ${posR.join(' · ')} ${rotPer}</p>` : ''}
+        ${window.modoPerfilPessoal && nome === window.meuNome ? htmlMeusPagamentos() : ''}
         <div class="perfil-grid">
             ${big(s.gols, 'Gols')}${big(s.assist, 'Assistências')}${big(s.babas, 'Babas jogados')}${big(s.craque, 'Vezes craque', 'ouro')}
             ${big(fmt(s.media.toFixed(1)), 'Gols por baba')}${big(s.amarelo, 'Amarelos 🟨')}${big(s.azul, 'Azuis 🟦')}${big(s.vermelho, 'Vermelhos 🟥')}
