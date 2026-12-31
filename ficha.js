@@ -32,6 +32,10 @@ function renderizarFichaJogador() {
 
     box.innerHTML = `
         <div class="ficha-topo">
+            <div class="ficha-foto-linha">
+                <div class="ficha-foto">${fotoValida(j.foto) ? `<img src="${j.foto}" alt="">` : escapeHTML((j.nome || '?').trim().charAt(0).toUpperCase())}</div>
+                <div class="ficha-foto-botoes"><button type="button" class="btn-small btn-acao-outline" onclick="fichaTrocarFoto()">📷 ${fotoValida(j.foto) ? 'Trocar foto' : 'Adicionar foto'}</button>${fotoValida(j.foto) ? `<button type="button" class="btn-small btn-acao-outline" onclick="fichaSalvarFoto(null)">Remover</button>` : ''}</div>
+            </div>
             <h3 class="ficha-nome">${escapeHTML(j.nome)}</h3>
             <div class="ficha-tags"><span class="selo-jog ${ehMensal ? '' : 'conv'}">${escapeHTML(j.tipo)}</span>${j.posicao ? `<span class="badge">${escapeHTML(j.posicao)}</span>` : ''}${socio ? `<span class="ficha-socio">convidado de <strong>${escapeHTML(socio.nome)}</strong></span>` : ''}</div>
         </div>
@@ -95,4 +99,14 @@ async function verCartaDaFicha(btn) {
         if (!window.rankBabas) return alert('Não foi possível carregar o histórico. Verifique a internet.');
     }
     fecharFichaJogador(); abrirPerfilJogador(j.nome);
+}
+
+function fichaTrocarFoto() { escolherArquivoFoto(fichaSalvarFoto); }
+async function fichaSalvarFoto(foto) {
+    let j = jogadores.find(x => x.id === window.fichaId); if (!j) return;
+    if (!foto && !confirm(`Remover a foto de ${j.nome}?`)) return;
+    const { error } = await db.from('jogadores').update({ foto: foto || null }).eq('id', j.id);
+    if (error) return alert(/foto/.test(error.message || '') ? 'Falta rodar o comando do banco (foto_jogador.sql) no Supabase.' : 'Não foi possível salvar a foto: ' + error.message);
+    j.foto = foto || null; if (window.rankEstado) { window.rankEstado.dados = null; window.rankBabas = null; }
+    renderizarFichaJogador();
 }

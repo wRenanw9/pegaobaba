@@ -43,7 +43,7 @@ async function carregarDadosRanking() {
     // A rodada em andamento ainda não tem presenças gravadas: usa os times da memória.
     let mapa = partidas.map(p => ({ id: p.id, data: p.data_sorteio, jogos: rankParse(p.jogos_json) || [], escalacao: escalacaoLimpa(rankParse(p.times_json), rankParse(p.reservas_json)) }));
     let atual = mapa.find(p => p.id === window.partidaAtualId); if (atual) { atual.jogos = window.jogosDaRodada || atual.jogos; if (window.timesSorteadosObjs && window.timesSorteadosObjs.length) atual.escalacao = escalacaoLimpa(window.timesSorteadosObjs, window.reservasSorteados); }
-    return { partidas: mapa, presencas: pres.map(x => ({ p: x.partida_id, j: x.jogador_id })), jogadores: (jogadores || []).map(j => ({ id: j.id, nome: j.nome, posicao: j.posicao, tipo: j.tipo })) };
+    return { partidas: mapa, presencas: pres.map(x => ({ p: x.partida_id, j: x.jogador_id })), jogadores: (jogadores || []).map(j => ({ id: j.id, nome: j.nome, posicao: j.posicao, tipo: j.tipo, foto: j.foto || null })) };
 }
 
 // ---------- calcular ----------
@@ -137,7 +137,7 @@ async function carregarRanking(forcar) {
 function infoJogadores(babas) {
     let m = {}; let d = window.rankEstado.dados;
     [...babas].sort((x, y) => new Date(x.data) - new Date(y.data)).forEach(b => b.presentes.forEach(n => { let i = b.info[n]; m[n] = { nome: n, tipo: (i && i.tipo) || (m[n] && m[n].tipo) || 'Convidado', posicao: (i && i.posicao) || (m[n] && m[n].posicao) || '', noElenco: false }; }));
-    (d && d.jogadores || []).forEach(j => { if (j.tipo === 'Convidado') { if (m[j.nome]) m[j.nome].posicao = j.posicao || m[j.nome].posicao; return; } m[j.nome] = { nome: j.nome, tipo: j.tipo, posicao: j.posicao, noElenco: true }; });
+    (d && d.jogadores || []).forEach(j => { if (j.tipo === 'Convidado') { if (m[j.nome]) { m[j.nome].posicao = j.posicao || m[j.nome].posicao; m[j.nome].foto = j.foto || null; } return; } m[j.nome] = { nome: j.nome, tipo: j.tipo, posicao: j.posicao, foto: j.foto || null, noElenco: true }; });
     Object.values(m).forEach(i => { i.convidado = !i.noElenco && i.tipo === 'Convidado'; i.saiu = !i.noElenco && i.tipo !== 'Convidado'; });
     return m;
 }
@@ -363,6 +363,7 @@ function renderizarPerfilJogador() {
     s.ga = s.gols + s.assist; s.media = s.babas ? s.gols / s.babas : 0; s.cartoes = s.amarelo + s.azul + s.vermelho;
     let ovr = calcularOverall(window.rankBabas, nome, j.posicao); let tier = ovr >= 90 ? 'tier-destaque' : ovr >= 80 ? 'tier-ouro' : 'tier-base';
     let iniciais = nome.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+    let podeTrocarFoto = window.modoPerfilPessoal && nome === window.meuNome;
     let fmt = (v) => String(v).replace('.', ',');
     let stat = (v, r) => `<div><b>${v}</b><span>${r}</span></div>`;
     let rotPer = { mes: 'do mês', ano: 'de ' + new Date().getFullYear(), carreira: 'da carreira' }[per];
@@ -377,7 +378,8 @@ function renderizarPerfilJogador() {
     box.innerHTML = `
         <div class="carta ${tier}">
             <div class="carta-topo"><div class="carta-ovr">${ovr}<small>${SIGLA_POS[j.posicao] || ''}</small></div><div class="carta-sel">OVR</div></div>
-            <div class="carta-foto"><span>${escapeHTML(iniciais)}</span></div>
+            <div class="carta-foto">${fotoValida(j.foto) ? `<img src="${j.foto}" alt="">` : `<span>${escapeHTML(iniciais)}</span>`}</div>
+            ${podeTrocarFoto ? `<button type="button" class="carta-btn-foto" onclick="escolherFotoPessoal()">📷 ${fotoValida(j.foto) ? 'Trocar foto' : 'Adicionar foto'}</button>` : ''}
             <div class="carta-nome">${escapeHTML(nome)}</div>
             <div class="carta-stats">${stat(s.gols, 'GOL')}${stat(s.assist, 'AST')}${stat(s.ga, 'G+A')}${stat(s.craque, 'CRQ')}${stat(fmt(s.media.toFixed(1)), 'MÉD')}</div>
             <div class="carta-leg">Overall da fase recente (últimos 8 babas)</div>
@@ -408,4 +410,33 @@ function compartilharPerfilJogador() {
     let cod = window.modoPerfilPessoal ? null : (window.isModoPublico ? window.codigoPublico : window.codigoAcessoAtual); // código pessoal nunca vai no link
     if (cod) linhas.push('', `👉 Veja o baba: ${location.origin}${location.pathname}?code=${cod}`);
     window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
+}
+
+// ---------- foto do jogador ----------
+// Só aceita a imagem que o próprio app gerou (JPEG pequeno em base64).
+function fotoValida(f) { return typeof f === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f) && f.length < 200000; }
+// Recorta em quadrado e reduz para 200x200 (fica com uns 10 KB), no próprio celular.
+function reduzirFoto(file) {
+    return new Promise((ok, erro) => {
+        if (!file || !/^image\//.test(file.type || 'image/')) return erro(new Error('Escolha uma imagem.'));
+        let url = URL.createObjectURL(file); let img = new Image();
+        img.onload = () => { let lado = Math.min(img.width, img.height); let c = document.createElement('canvas'); c.width = c.height = 200;
+            c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 200, 200);
+            URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.78)); };
+        img.onerror = () => { URL.revokeObjectURL(url); erro(new Error('Não foi possível ler a imagem.')); }; img.src = url;
+    });
+}
+function escolherArquivoFoto(depois) {
+    let inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = async () => { let f = inp.files && inp.files[0]; if (!f) return; try { await depois(await reduzirFoto(f)); } catch (e) { alert(e.message || 'Erro na imagem.'); } };
+    inp.click();
+}
+// Jogador troca a própria foto pelo código pessoal.
+function escolherFotoPessoal() {
+    escolherArquivoFoto(async (foto) => {
+        const { error } = await db.rpc('definir_foto', { codigo: window.meuCodigo, foto });
+        if (error) return alert(/definir_foto|function|schema/i.test(error.message || '') ? 'A foto ainda não foi ativada pelo organizador.' : 'Não foi possível salvar a foto: ' + error.message);
+        let d = window.rankEstado && window.rankEstado.dados; if (d) (d.jogadores || []).forEach(j => { if (j.nome === window.meuNome) j.foto = foto; });
+        window.rankInfo = null; renderizarRanking(); renderizarPerfilJogador();
+    });
 }
