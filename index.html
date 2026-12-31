@@ -67,6 +67,23 @@
         </div>
     </div>
 
+    <!-- PERFIL PESSOAL DO JOGADOR (código pessoal, só leitura) -->
+    <div id="perfil-pessoal-container" style="display:none;">
+        <div class="top-bar">
+            <img id="pp-escudo" src="" alt="Escudo do baba" style="display:none; width:35px; height:35px; border-radius:50%; object-fit:cover; margin-right:10px; border:1px solid var(--gold);">
+            <h1 id="pp-titulo">Pega o Baba</h1>
+            <div class="top-actions"><button class="btn-sair" onclick="sairPerfilPessoal()">Sair</button></div>
+        </div>
+        <div class="page-view active">
+            <div id="pp-voltar" style="display:none; margin-bottom:10px;"><button type="button" class="btn-small btn-acao-outline" style="width:auto;" onclick="voltarMeuPerfil()">← Meu perfil</button></div>
+            <div class="card perfil-pessoal-card"><div id="perfil-pessoal-conteudo"></div></div>
+            <div class="card-secao-stats">
+                <div class="header-secao-stats"><span>🏆 Ranking do baba</span></div>
+                <div id="ranking-pessoal" style="padding: 12px;"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- APLICATIVO PRINCIPAL -->
     <div id="app-container" style="display: none;">
         

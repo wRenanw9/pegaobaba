@@ -23,14 +23,17 @@ function escalacaoLimpa(times, reservas) {
 function rankParse(v) { if (v == null) return null; if (typeof v === 'string') { try { return JSON.parse(v); } catch (e) { return null; } } return v; }
 
 // ---------- carregar dados ----------
+function normalizarDadosRpc(d) {
+    d = d || {};
+    return { partidas: (d.partidas || []).map(p => ({ id: p.id, data: p.data, jogos: rankParse(p.jogos) || [], escalacao: (rankParse(p.escalacao) || []).filter(j => j && j.nome) })),
+             presencas: (d.presencas || []).map(x => ({ p: x.p, j: x.j })), jogadores: d.jogadores || [] };
+}
 async function carregarDadosRanking() {
     if (window.isModoPublico) {
         let codigo = window.codigoPublico || ((document.getElementById('codigo-baba-input') || {}).value || '').trim().toUpperCase();
         const { data, error } = await db.rpc('estatisticas_baba', { codigo });
         if (error || !data) throw new Error(error ? error.message : 'sem dados');
-        let d = rankParse(data) || {};
-        return { partidas: (d.partidas || []).map(p => ({ id: p.id, data: p.data, jogos: rankParse(p.jogos) || [], escalacao: (rankParse(p.escalacao) || []).filter(j => j && j.nome) })),
-                 presencas: (d.presencas || []).map(x => ({ p: x.p, j: x.j })), jogadores: d.jogadores || [] };
+        return normalizarDadosRpc(rankParse(data));
     }
     if (!currentUser) throw new Error('sem usuário');
     const buscarTodos = async (montar) => { let todos = []; for (let de = 0; ; de += 1000) { const { data, error } = await montar().range(de, de + 999); if (error) throw error; todos.push(...(data || [])); if (!data || data.length < 1000) break; } return todos; };
@@ -141,7 +144,7 @@ function infoJogadores(babas) {
 function seloJogador(i) { return !i ? '' : i.convidado ? '<span class="selo-jog conv">Convidado</span>' : i.saiu ? '<span class="selo-jog saiu">Saiu do baba</span>' : ''; }
 
 function renderizarRanking() {
-    let box = document.getElementById('ranking-conteudo'); if (!box) return; let est = window.rankEstado;
+    let box = document.getElementById(window.rankAlvo || 'ranking-conteudo'); if (!box) return; let est = window.rankEstado;
     let chipsPer = RANK_PERIODOS.map(([k, r]) => `<button type="button" class="chip-rank ${est.periodo === k ? 'ativo' : ''}" onclick="mudarPeriodoRanking('${k}')">${r}</button>`).join('');
     let chipsAba = RANK_ABAS.map(([k, r]) => `<button type="button" class="chip-rank ${est.aba === k ? 'ativo' : ''}" onclick="mudarAbaRanking('${k}')">${r}</button>`).join('');
     let chipsQuem = [['todos', 'Todos'], ['mensalistas', 'Só mensalistas']].map(([k, r]) => `<button type="button" class="chip-rank ${est.quem === k ? 'ativo' : ''}" onclick="window.rankEstado.quem='${k}'; renderizarRanking()">${r}</button>`).join('');
@@ -212,12 +215,36 @@ function posicaoNoRanking(st, nome, chave) {
 }
 
 window.perfilPeriodo = 'ano';
-function abrirPerfilJogador(nome) { window.perfilNome = nome; renderizarPerfilJogador(); let m = document.getElementById('modal-perfil-jogador'); if (m) { m.style.display = 'flex'; m.scrollTop = 0; } }
+function abrirPerfilJogador(nome) {
+    window.perfilNome = nome;
+    if (window.modoPerfilPessoal) { renderizarPerfilJogador(); let v = document.getElementById('pp-voltar'); if (v) v.style.display = nome === window.meuNome ? 'none' : 'block'; window.scrollTo(0, 0); return; }
+    renderizarPerfilJogador(); let m = document.getElementById('modal-perfil-jogador'); if (m) { m.style.display = 'flex'; m.scrollTop = 0; }
+}
+
+// ---------- perfil pessoal (código do jogador) ----------
+async function abrirPerfilPessoal(codigo) {
+    let data = null; try { const r = await db.rpc('perfil_jogador', { codigo }); if (r.error) return false; data = rankParse(r.data); } catch (e) { return false; }
+    if (!data || !data.jogador) return false;
+    try { localStorage.setItem('baba_meu_codigo', codigo); } catch (e) {}
+    window.modoPerfilPessoal = true; window.isModoPublico = true; window.meuNome = data.jogador.nome;
+    ['auth-container', 'app-container'].forEach(id => { let el = document.getElementById(id); if (el) el.style.display = 'none'; });
+    let cont = document.getElementById('perfil-pessoal-container'); if (cont) cont.style.display = 'block';
+    let tit = document.getElementById('pp-titulo'); if (tit) tit.innerText = (data.baba && data.baba.nome) || 'Pega o Baba';
+    let esc = document.getElementById('pp-escudo'); if (esc && data.baba && data.baba.escudo) { esc.src = data.baba.escudo; esc.style.display = 'block'; }
+    window.rankEstado.dados = normalizarDadosRpc(data.dados); window.rankEstado.erro = null;
+    if (!window.rankEstado.dados.jogadores.some(j => j.nome === data.jogador.nome)) window.rankEstado.dados.jogadores.push(data.jogador);
+    window.rankAlvo = 'ranking-pessoal'; window.perfilAlvo = 'perfil-pessoal-conteudo'; window.perfilPeriodo = 'carreira';
+    renderizarRanking(); abrirPerfilJogador(data.jogador.nome);
+    window.history.replaceState({}, '', window.location.pathname + '?jogador=' + encodeURIComponent(codigo));
+    return true;
+}
+function voltarMeuPerfil() { abrirPerfilJogador(window.meuNome); }
+function sairPerfilPessoal() { try { localStorage.removeItem('baba_meu_codigo'); } catch (e) {} window.location.href = window.location.pathname; }
 function fecharPerfilJogador() { let m = document.getElementById('modal-perfil-jogador'); if (m) m.style.display = 'none'; }
 function mudarPeriodoPerfil(p) { window.perfilPeriodo = p; renderizarPerfilJogador(); }
 
 function renderizarPerfilJogador() {
-    let box = document.getElementById('perfil-jogador-conteudo'); if (!box || !window.rankBabas) return;
+    let box = document.getElementById(window.perfilAlvo || 'perfil-jogador-conteudo'); if (!box || !window.rankBabas) return;
     let nome = window.perfilNome; let elenco = window.rankInfo || infoJogadores(window.rankBabas); let j = elenco[nome] || { nome, posicao: '' };
     let per = window.perfilPeriodo; let st = montarEstatisticas(window.rankBabas, per); let s = st[nome] || vazioStats(nome);
     s.ga = s.gols + s.assist; s.media = s.babas ? s.gols / s.babas : 0; s.cartoes = s.amarelo + s.azul + s.vermelho;
@@ -265,7 +292,7 @@ function compartilharPerfilJogador() {
         `⚽ ${pl(s.gols, 'gol', 'gols')}`, `🅰️ ${pl(s.assist, 'assistência', 'assistências')}`, `🔥 ${s.ga} G+A`, `🏟️ ${pl(s.babas, 'baba jogado', 'babas jogados')}`,
         `📈 ${s.media.toFixed(1).replace('.', ',')} gols por baba`, `👑 ${s.craque}x craque do baba`];
     if (r.posR.length) linhas.push('', `🏆 ${r.posR.join(' · ')}`);
-    let cod = window.isModoPublico ? window.codigoPublico : window.codigoAcessoAtual;
+    let cod = window.modoPerfilPessoal ? null : (window.isModoPublico ? window.codigoPublico : window.codigoAcessoAtual); // código pessoal nunca vai no link
     if (cod) linhas.push('', `👉 Veja o baba: ${location.origin}${location.pathname}?code=${cod}`);
     window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
 }

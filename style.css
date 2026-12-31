@@ -411,3 +411,5 @@ body, :root[data-theme] body { background-color: var(--black); }
 .auth-caixa { position: relative; padding-top: 44px; }
 .auth-voltar { position: absolute; top: 12px; left: 12px; width: auto; padding: 4px 10px; background: transparent !important; color: var(--text-muted) !important; border: 1px solid #333336; font-size: 12px; font-weight: 600; }
 .auth-caixa form { margin: 0; }
+.perfil-pessoal-card { padding: 18px 14px; }
+#perfil-pessoal-container .top-bar h1 { font-size: 24px; }
