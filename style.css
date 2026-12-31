@@ -637,3 +637,7 @@ body, :root[data-theme] body { background-color: var(--black); }
 .ficha-fin-resumo b { font-size: 18px; }
 .ficha-fin-resumo .pend b { color: var(--danger); } .ficha-fin-resumo .ok b { color: #4cc66a; }
 button.pag-mes { cursor: pointer; font: inherit; color: inherit; background: #1A1A1C; width: auto; }
+
+/* Paredão do dia (Súmula) */
+.paredao-dia { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--gold); border-radius: 8px; font-size: 13px; }
+.lp-chips .lp-chip.marcado { background: var(--gold) !important; color: var(--black) !important; border-color: var(--gold) !important; }

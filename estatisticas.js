@@ -51,7 +51,7 @@ function partidaNoPeriodo(p, periodo, agora) {
     if (periodo === 'ano') return d.getFullYear() === agora.getFullYear();
     return d.getFullYear() === agora.getFullYear() && d.getMonth() === agora.getMonth();
 }
-function vazioStats(nome) { return { nome, gols: 0, assist: 0, babas: 0, craque: 0, amarelo: 0, azul: 0, vermelho: 0, hat: 0, porBaba: [] }; }
+function vazioStats(nome) { return { nome, gols: 0, assist: 0, babas: 0, craque: 0, paredao: 0, amarelo: 0, azul: 0, vermelho: 0, hat: 0, porBaba: [] }; }
 
 // Resumo de cada baba (partida do dia): quem esteve, gols, assistências, cartões e craque.
 function resumirBabas(dados) {
@@ -69,9 +69,12 @@ function resumirBabas(dados) {
             [...(j.assist_a || []), ...(j.assist_b || [])].forEach(n => { if (n) a[n] = (a[n] || 0) + 1; });
             (j.cartoes || []).forEach(ct => { if (!ct || !ct.nome) return; c[ct.nome] = c[ct.nome] || { amarelo: 0, azul: 0, vermelho: 0 }; if (c[ct.nome][ct.cor] != null) c[ct.nome][ct.cor]++; });
         });
+        // Paredão do dia: escolhido pelo ADM, guardado no marcador de formato da rodada
+        let marc = (p.jogos || []).find(j => j && j.tipo === 'modo'); let paredao = (marc && Array.isArray(marc.paredao)) ? marc.paredao.filter(Boolean) : [];
+        paredao.forEach(n => presentes.add(n));
         let teveJogo = jogos.some(j => j.tipo !== 'ajuste'); let finalizado = (presPorPartida[p.id] || new Set()).size > 0;
         Object.keys(g).forEach(n => presentes.add(n)); Object.keys(a).forEach(n => presentes.add(n));
-        return { id: p.id, data: p.data, presentes, info, g, a, c, teveJogo, finalizado };
+        return { id: p.id, data: p.data, presentes, info, g, a, c, paredao, teveJogo, finalizado };
     })
     // Sorteio sem nenhuma partida registrada não conta como baba.
     .filter(b => b.teveJogo || b.finalizado);
@@ -79,8 +82,8 @@ function resumirBabas(dados) {
     let porDia = {};
     lista.forEach(b => {
         let d = new Date(b.data); let k = isNaN(d) ? String(b.id) : `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-        let x = porDia[k]; if (!x) { porDia[k] = { id: b.id, data: b.data, presentes: new Set(b.presentes), info: { ...b.info }, g: { ...b.g }, a: { ...b.a }, c: {} }; x = porDia[k]; Object.entries(b.c).forEach(([n, v]) => x.c[n] = { ...v }); return; }
-        b.presentes.forEach(n => x.presentes.add(n)); Object.assign(x.info, b.info);
+        let x = porDia[k]; if (!x) { porDia[k] = { id: b.id, data: b.data, presentes: new Set(b.presentes), info: { ...b.info }, g: { ...b.g }, a: { ...b.a }, c: {}, paredao: [...(b.paredao || [])] }; x = porDia[k]; Object.entries(b.c).forEach(([n, v]) => x.c[n] = { ...v }); return; }
+        b.presentes.forEach(n => x.presentes.add(n)); Object.assign(x.info, b.info); (b.paredao || []).forEach(n => { if (!x.paredao.includes(n)) x.paredao.push(n); });
         Object.entries(b.g).forEach(([n, v]) => x.g[n] = (x.g[n] || 0) + v); Object.entries(b.a).forEach(([n, v]) => x.a[n] = (x.a[n] || 0) + v);
         Object.entries(b.c).forEach(([n, v]) => { let t = x.c[n] = x.c[n] || { amarelo: 0, azul: 0, vermelho: 0 }; t.amarelo += v.amarelo; t.azul += v.azul; t.vermelho += v.vermelho; });
     });
@@ -97,9 +100,9 @@ function montarEstatisticas(babas, periodo) {
     babas.filter(b => partidaNoPeriodo(b, periodo, agora)).forEach(b => {
         b.presentes.forEach(n => {
             let s = st[n] = st[n] || vazioStats(n); let gg = b.g[n] || 0, aa = b.a[n] || 0, cc = b.c[n] || { amarelo: 0, azul: 0, vermelho: 0 };
-            let craque = b.craques.includes(n);
+            let craque = b.craques.includes(n); let paredao = (b.paredao || []).includes(n); if (paredao) s.paredao++;
             s.babas++; s.gols += gg; s.assist += aa; s.amarelo += cc.amarelo; s.azul += cc.azul; s.vermelho += cc.vermelho; if (craque) s.craque++; if (gg >= 3) s.hat++;
-            s.porBaba.push({ id: b.id, data: b.data, g: gg, a: aa, craque, c: cc });
+            s.porBaba.push({ id: b.id, data: b.data, g: gg, a: aa, craque, paredao, c: cc });
         });
     });
     Object.values(st).forEach(s => { s.ga = s.gols + s.assist; s.cartoes = s.amarelo + s.azul + s.vermelho; s.media = s.babas ? s.gols / s.babas : 0; s.porBaba.sort((x, y) => new Date(y.data) - new Date(x.data)); });
@@ -200,7 +203,7 @@ function conquistasDoJogador(s, posicao) {
         ['💯', 'Clube dos 10', '10+ gols no período', s.gols >= 10, s.gols + ' gols'],
         ['🅰️', 'Garçom Fino', '3+ assistências', s.assist >= 3, s.assist + ' ass.'],
         ['🔥', 'Em Chamas', 'Média de 2+ gols por baba (mín. 2 babas)', s.babas >= 2 && s.media >= 2, s.media.toFixed(1).replace('.', ',') + '/baba'],
-        ['🧤', 'Paredão', 'Goleiro do baba', posicao === 'Goleiro', ''],
+        ['🧤', 'Paredão', 'Foi o Paredão do dia: fechou o gol quando precisou', s.paredao > 0, s.paredao ? s.paredao + 'x' : ''],
         ['🏃', 'Fominha', '3+ babas jogados', s.babas >= 3, s.babas + ' babas'],
         ['🏛️', 'Dono da Camisa', '10+ babas jogados', s.babas >= 10, s.babas + ' babas'],
         ['🕊️', 'Fair Play', '3+ babas sem nenhum cartão', s.babas >= 3 && s.cartoes === 0, '0 cartões'],
@@ -403,7 +406,7 @@ function renderizarPerfilJogador() {
     let conq = conquistasDoJogador(s, j.posicao); let qtdConq = conq.filter(c => c[3]).length;
     let big = (v, r, cls) => `<div class="perfil-num ${cls || ''}"><b>${v}</b><span>${r}</span></div>`;
     let ultimos = s.porBaba.slice(0, 8).map(b => {
-        let tags = (b.craque ? '<span class="tag-craque">👑 Craque</span>' : '') + (b.c.amarelo ? '🟨'.repeat(b.c.amarelo) : '') + (b.c.azul ? '🟦'.repeat(b.c.azul) : '') + (b.c.vermelho ? '🟥'.repeat(b.c.vermelho) : '');
+        let tags = (b.craque ? '<span class="tag-craque">👑 Craque</span>' : '') + (b.paredao ? '<span class="tag-craque">🧤 Paredão</span>' : '') + (b.c.amarelo ? '🟨'.repeat(b.c.amarelo) : '') + (b.c.azul ? '🟦'.repeat(b.c.azul) : '') + (b.c.vermelho ? '🟥'.repeat(b.c.vermelho) : '');
         let d = new Date(b.data); let dt = isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
         return `<tr><td>${dt}</td><td>${b.g || '–'}</td><td>${b.a || '–'}</td><td style="text-align:left;">${tags}</td></tr>`;
     }).join('');

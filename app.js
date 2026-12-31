@@ -1755,7 +1755,7 @@ function atualizarListaJogosDaRodada() {
             numPartidaCount++;
         }
     });
-    lista.innerHTML = htmlCompleto;
+    lista.innerHTML = htmlCompleto + (typeof htmlParedaoDia === 'function' ? htmlParedaoDia() : '');
 }
 
 function renderizarPainelDoDiaComJogos(jogosArr, dataStr) {
