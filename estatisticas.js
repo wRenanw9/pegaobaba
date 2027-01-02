@@ -42,7 +42,14 @@ async function carregarDadosRanking() {
     // A rodada em andamento ainda não tem presenças gravadas: usa os times da memória.
     let mapa = partidas.map(p => ({ id: p.id, data: p.data_sorteio, jogos: rankParse(p.jogos_json) || [], escalacao: escalacaoLimpa(rankParse(p.times_json), rankParse(p.reservas_json)) }));
     let atual = mapa.find(p => p.id === window.partidaAtualId); if (atual) { atual.jogos = window.jogosDaRodada || atual.jogos; if (window.timesSorteadosObjs && window.timesSorteadosObjs.length) atual.escalacao = escalacaoLimpa(window.timesSorteadosObjs, window.reservasSorteados); }
-    return { partidas: mapa, presencas: pres.map(x => ({ p: x.partida_id, j: x.jogador_id })), jogadores: (jogadores || []).map(j => ({ id: j.id, nome: j.nome, posicao: j.posicao, tipo: j.tipo, foto: j.foto || null })) };
+    let venc = typeof diaVencimento === 'function' ? diaVencimento() : 10;
+    return { partidas: mapa, presencas: pres.map(x => ({ p: x.partida_id, j: x.jogador_id })), jogadores: (jogadores || []).map(j => ({ id: j.id, nome: j.nome, posicao: j.posicao, tipo: j.tipo, foto: j.foto || null, em_dia: mesesEmDia(j.pagamentos_json, j.pagamentos_datas_json, venc) })) };
+}
+// Meses do ano atual pagos até o dia de vencimento (pela data em que o ADM marcou o pagamento).
+function mesesEmDia(pag, datas, venc) {
+    pag = rankParse(pag) || {}; datas = rankParse(datas) || {}; let ano = String(new Date().getFullYear()); let n = 0;
+    Object.keys(datas).forEach(k => { let d = String(datas[k] || ''); if (!k.startsWith(ano + '-') || !pag[k] || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return; if (d <= `${k}-${String(venc).padStart(2, '0')}`) n++; });
+    return n;
 }
 
 // ---------- calcular ----------
@@ -145,7 +152,7 @@ async function carregarRanking(forcar) {
 function infoJogadores(babas) {
     let m = {}; let d = window.rankEstado.dados;
     [...babas].sort((x, y) => new Date(x.data) - new Date(y.data)).forEach(b => b.presentes.forEach(n => { let i = b.info[n]; m[n] = { nome: n, tipo: (i && i.tipo) || (m[n] && m[n].tipo) || 'Convidado', posicao: (i && i.posicao) || (m[n] && m[n].posicao) || '', noElenco: false }; }));
-    (d && d.jogadores || []).forEach(j => { if (j.tipo === 'Convidado') { if (m[j.nome]) { m[j.nome].posicao = j.posicao || m[j.nome].posicao; m[j.nome].foto = j.foto || null; } return; } m[j.nome] = { nome: j.nome, tipo: j.tipo, posicao: j.posicao, foto: j.foto || null, noElenco: true }; });
+    (d && d.jogadores || []).forEach(j => { if (j.tipo === 'Convidado') { if (m[j.nome]) { m[j.nome].posicao = j.posicao || m[j.nome].posicao; m[j.nome].foto = j.foto || null; } return; } m[j.nome] = { nome: j.nome, tipo: j.tipo, posicao: j.posicao, foto: j.foto || null, noElenco: true, emDia: Number(j.em_dia) || 0 }; });
     Object.values(m).forEach(i => { i.convidado = !i.noElenco && i.tipo === 'Convidado'; i.saiu = !i.noElenco && i.tipo !== 'Convidado'; });
     return m;
 }
@@ -209,7 +216,7 @@ function conquistaComNivel(ic, nome, desc, valor, metas, unidade, fmt, bloqueio)
     let pct = bloqueio ? 0 : nivel >= 3 ? 100 : Math.min(100, Math.round((valor - (nivel ? metas[nivel - 1] : 0)) / (metas[nivel] - (nivel ? metas[nivel - 1] : 0)) * 100));
     return [ic, nome, desc + ` (${metas.map(f).join(' / ')})`, nivel > 0, nivel ? NIVEIS_CONQ[nivel] : '', nivel, prox, Math.max(0, pct)];
 }
-function conquistasDoJogador(s, posicao) {
+function conquistasDoJogador(s, posicao, info) {
     let semCartao = (s.porBaba || []).filter(b => !(b.c && (b.c.amarelo || b.c.azul || b.c.vermelho))).length;
     let media = s.media || 0; const dec = v => Number(v).toFixed(1).replace('.', ',');
     return [
@@ -223,6 +230,7 @@ function conquistasDoJogador(s, posicao) {
         conquistaComNivel('🏃', 'Fominha', 'Babas jogados', s.babas || 0, [5, 15, 30], 'babas'),
         conquistaComNivel('🕊️', 'Fair Play', 'Babas sem cartão', semCartao, [5, 15, 30], 'babas'),
         conquistaComNivel('🧤', 'Paredão', 'Vezes Paredão do dia (foi para o gol e fechou)', s.paredao || 0, [1, 3, 5], 'vezes'),
+        ...(info && info.noElenco && info.tipo === 'Mensalista' ? [conquistaComNivel('💸', 'Pagador em Dia', `Meses de ${new Date().getFullYear()} pagos até o vencimento`, info.emDia || 0, [3, 6, 12], 'meses')] : []),
         ['🟨', 'Casca Grossa', 'Tomou cartão amarelo', s.amarelo > 0, s.amarelo ? s.amarelo + 'x' : '', 0, '', 0],
         ['🟥', 'Ganhou a Rua', 'Tomou cartão vermelho ou azul', s.vermelho + s.azul > 0, (s.vermelho + s.azul) ? (s.vermelho + s.azul) + 'x' : '', 0, '', 0]
     ];
@@ -419,7 +427,7 @@ function renderizarPerfilJogador() {
     let stat = (v, r) => `<div><b>${v}</b><span>${r}</span></div>`;
     let rotPer = { mes: 'do mês', ano: 'de ' + new Date().getFullYear(), carreira: 'da carreira' }[per];
     let posR = [['gols', 'na artilharia'], ['assist', 'nas assistências']].map(([k, r]) => { let p = posicaoNoRanking(st, nome, k); return p ? `${p}º ${r}` : null; }).filter(Boolean);
-    let conq = conquistasDoJogador(s, j.posicao); let qtdConq = conq.filter(c => c[3]).length; let medalhas = [3, 2, 1].map(n => conq.filter(c => c[5] === n).length);
+    let conq = conquistasDoJogador(s, j.posicao, j); let qtdConq = conq.filter(c => c[3]).length; let medalhas = [3, 2, 1].map(n => conq.filter(c => c[5] === n).length);
     let big = (v, r, cls) => `<div class="perfil-num ${cls || ''}"><b>${v}</b><span>${r}</span></div>`;
     let ultimos = s.porBaba.slice(0, 8).map(b => {
         let tags = (b.craque ? '<span class="tag-craque">👑 Craque</span>' : '') + (b.artDia ? '<span class="tag-craque">🥅 Artilheiro</span>' : '') + (b.garcomDia ? '<span class="tag-craque">🤝 Garçom</span>' : '') + (b.paredao ? '<span class="tag-craque">🧤 Paredão</span>' : '') + (b.c.amarelo ? '🟨'.repeat(b.c.amarelo) : '') + (b.c.azul ? '🟦'.repeat(b.c.azul) : '') + (b.c.vermelho ? '🟥'.repeat(b.c.vermelho) : '');

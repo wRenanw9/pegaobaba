@@ -192,8 +192,18 @@ async function salvarDiaBaba() {
     if (error) return alert(/dia_baba|horario_baba/.test(error.message || '') ? 'Falta rodar o comando do banco (presenca.sql) no Supabase.' : 'Erro ao salvar: ' + error.message);
     Object.assign(currentProfile, campos); alert(dia === '' ? 'Dia do baba removido.' : `✅ Baba toda ${DIAS_SEMANA[campos.dia_baba].toLowerCase()}${hora ? ' às ' + hora : ''}.`); carregarListaPresenca();
 }
+// Dia de vencimento da mensalidade (1 a 28). Em branco = dia 10.
+function diaVencimento() { let v = currentProfile && parseInt(currentProfile.dia_vencimento); return v >= 1 && v <= 28 ? v : 10; }
+async function salvarDiaVencimento() {
+    if (!currentUser) return; let t = (document.getElementById('dia-vencimento-input').value || '').trim(); let v = t === '' ? null : parseInt(t);
+    if (v !== null && (isNaN(v) || v < 1 || v > 28)) return alert('Digite um dia de 1 a 28.');
+    const { error } = await db.from('profiles').update({ dia_vencimento: v }).eq('id', currentUser.id);
+    if (error) return alert(/dia_vencimento/.test(error.message || '') ? 'Falta rodar o comando do banco (pagamento_em_dia.sql) no Supabase.' : 'Erro ao salvar: ' + error.message);
+    currentProfile.dia_vencimento = v; alert(`✅ Vencimento todo dia ${v || 10}.`); if (window.rankEstado) { window.rankEstado.dados = null; window.rankBabas = null; }
+}
 function preencherDiaBabaConta() {
     let d = document.getElementById('dia-baba-input'), h = document.getElementById('horario-baba-input'); if (!currentProfile) return;
+    let dv = document.getElementById('dia-vencimento-input'); if (dv) dv.value = currentProfile.dia_vencimento == null ? '' : String(currentProfile.dia_vencimento);
     if (d) d.value = currentProfile.dia_baba == null ? '' : String(currentProfile.dia_baba); if (h) h.value = currentProfile.horario_baba || '';
 }
 

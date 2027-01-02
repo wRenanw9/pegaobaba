@@ -395,6 +395,12 @@
             </div>
 
             <div class="card" style="padding: 15px; margin-bottom: 15px;">
+                <h3 style="font-size: 14px; margin-top:0; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom: 10px;">📆 Vencimento da Mensalidade</h3>
+                <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Quem paga até este dia do mês conta para a conquista 💸 Pagador em Dia. Marque o pagamento no dia em que recebeu.</p>
+                <div style="display:flex; gap:10px; align-items:center;"><label for="dia-vencimento-input" style="font-size:13px; margin:0;">Todo dia</label><input type="number" id="dia-vencimento-input" min="1" max="28" inputmode="numeric" placeholder="10" style="margin-bottom:0; padding: 10px; width:90px;"><button onclick="salvarDiaVencimento()" style="width:auto; padding:0 20px; font-size: 13px;">Salvar</button></div>
+            </div>
+
+            <div class="card" style="padding: 15px; margin-bottom: 15px;">
                 <h3 style="font-size: 14px; margin-top:0; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom: 10px;">⚽ Tamanho das Equipes</h3>
                 <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Jogadores por time <strong>(incluindo goleiro)</strong>:</p>
                 <div style="display:flex; gap:10px;"><input type="number" id="jogadores-por-time-input" min="3" max="15" value="7" style="margin-bottom:0; padding: 10px; font-weight: 700;"><button onclick="salvarJogadoresPorTime()" style="width:auto; padding:0 20px; font-size: 13px;">Salvar</button></div>
