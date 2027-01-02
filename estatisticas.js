@@ -158,7 +158,31 @@ function infoJogadores(babas) {
 }
 function seloJogador(i) { return !i ? '' : i.convidado ? '<span class="selo-jog conv">Convidado</span>' : i.saiu ? '<span class="selo-jog saiu">Saiu do baba</span>' : ''; }
 
-function renderizarRanking() {
+function renderizarRanking() { renderizarRankingTabela(); renderizarListaJogadores(); }
+
+// Lista de todo o elenco (mensalistas), com foto, posição e OVR. Tocar abre a carta.
+function renderizarListaJogadores() {
+    let box = document.getElementById(window.rankAlvo === 'ranking-pessoal' ? 'jogadores-pessoal' : 'jogadores-painel'); if (!box) return;
+    if (!window.rankEstado.dados || !window.rankBabas) { box.innerHTML = '<p class="rank-vazio">Carregando...</p>'; return; }
+    let elenco = window.rankInfo || infoJogadores(window.rankBabas);
+    let afastados = new Set((typeof jogadores !== 'undefined' ? jogadores : []).filter(j => j.afastado).map(j => j.nome));
+    let lista = Object.values(elenco).filter(i => i.noElenco && i.tipo === 'Mensalista' && !afastados.has(i.nome)).sort((a, b) => a.nome.localeCompare(b.nome));
+    if (!lista.length) { box.innerHTML = '<p class="rank-vazio">Nenhum jogador no elenco.</p>'; return; }
+    let cards = lista.map(i => {
+        let ovr = calcularOverall(window.rankBabas, i.nome, i.posicao); let tier = ovr >= 90 ? 'tier-destaque' : ovr >= 80 ? 'tier-ouro' : 'tier-base';
+        let foto = fotoValida(i.foto) ? `<img src="${i.foto}" alt="">` : escapeHTML(String(i.nome || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase());
+        return `<button type="button" class="jog-card ${tier}" data-nome="${escapeHTML(i.nome.toLowerCase())}" onclick="abrirPerfilJogador('${escapeJS(i.nome)}')">
+            <span class="jog-foto">${foto}</span><span class="jog-nome">${escapeHTML(i.nome)}</span>
+            <span class="jog-info"><b>${ovr}</b> ${SIGLA_POS[i.posicao] || ''}</span></button>`;
+    }).join('');
+    box.innerHTML = `<input type="search" class="jog-busca" placeholder="🔍 Buscar jogador..." oninput="filtrarListaJogadores(this)" autocomplete="off">
+        <div class="jog-grade">${cards}</div>`;
+}
+function filtrarListaJogadores(inp) {
+    let t = (inp.value || '').trim().toLowerCase(); inp.parentElement.querySelectorAll('.jog-card').forEach(c => c.style.display = c.dataset.nome.includes(t) ? '' : 'none');
+}
+
+function renderizarRankingTabela() {
     let box = document.getElementById(window.rankAlvo || 'ranking-conteudo'); if (!box) return; let est = window.rankEstado;
     let chipsPer = RANK_PERIODOS.map(([k, r]) => `<button type="button" class="chip-rank ${est.periodo === k ? 'ativo' : ''}" onclick="mudarPeriodoRanking('${k}')">${r}</button>`).join('');
     let chipsAba = RANK_ABAS.map(([k, r]) => `<button type="button" class="chip-rank ${est.aba === k ? 'ativo' : ''}" onclick="mudarAbaRanking('${k}')">${r}</button>`).join('');
