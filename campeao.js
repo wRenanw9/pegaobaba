@@ -72,6 +72,9 @@ function renderizarCampeaoSemana(boxId, c) {
         <div class="campeao-titulo" style="--cor-time:${escapeHTML(c.cor || 'var(--gold)')};">🏆 ${escapeHTML(c.time)}</div>
         <div class="campeao-data">Campeão do baba de ${d}</div>
         ${(c.jogadores || []).length ? `<div class="campeao-nomes">${c.jogadores.map(n => `<span>${escapeHTML(n)}</span>`).join('')}</div>` : ''}
+        ${c.artilheiro && Array.isArray(c.artilheiro.nomes) && c.artilheiro.nomes.length ? `<div class="campeao-destaque">🥅 Artilheiro do dia: <strong>${c.artilheiro.nomes.map(escapeHTML).join(', ')}</strong> · ${Number(c.artilheiro.gols) || 0} ${Number(c.artilheiro.gols) === 1 ? 'gol' : 'gols'}</div>` : ''}
+        ${c.garcom && Array.isArray(c.garcom.nomes) && c.garcom.nomes.length ? `<div class="campeao-destaque">🤝 Garçom do dia: <strong>${c.garcom.nomes.map(escapeHTML).join(', ')}</strong> · ${Number(c.garcom.assist) || 0} ${Number(c.garcom.assist) === 1 ? 'assistência' : 'assistências'}</div>` : ''}
+        ${Array.isArray(c.paredao) && c.paredao.length ? `<div class="campeao-destaque">🧤 Paredão do dia: <strong>${c.paredao.map(escapeHTML).join(', ')}</strong></div>` : ''}
         ${ehAdm ? `<button type="button" class="btn-small btn-acao-outline" style="width:auto; margin-top:10px;" onclick="abrirEditorCampeao()">✏️ Alterar campeão</button>` : ''}
     </div>`;
     box.innerHTML = html;
@@ -131,6 +134,9 @@ async function salvarCampeao(btn) {
     else { let n = (document.getElementById('campeao-nome').value || '').trim(); if (!n) return alert('Digite o nome do time.'); obj = { time: n, cor: '', jogadores: [] }; }
     obj.data = typeof hojeLocal === 'function' ? hojeLocal() : new Date().toISOString().slice(0, 10);
     obj.foto = window.fotoCampeaoNova || null;
+    let art = typeof artilheirosDoDia === 'function' ? artilheirosDoDia() : null; if (art) obj.artilheiro = art;
+    let gar = typeof garconsDoDia === 'function' ? garconsDoDia() : null; if (gar) obj.garcom = gar;
+    let par = typeof paredaoDoDia === 'function' ? paredaoDoDia() : []; if (par.length) obj.paredao = par;
     if (btn) { btn.disabled = true; btn.innerText = 'Salvando...'; }
     const { error } = await db.from('profiles').update({ campeao_json: obj }).eq('id', currentUser.id);
     if (error) { if (btn) { btn.disabled = false; btn.innerText = '💾 Salvar campeão'; } return alert(/campeao_json/.test(error.message || '') ? 'Falta rodar o comando do banco (campeao.sql) no Supabase.' : 'Não foi possível salvar: ' + error.message); }

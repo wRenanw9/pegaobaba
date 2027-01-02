@@ -89,12 +89,32 @@ function marcadorDaRodada(criar) {
     return m;
 }
 function paredaoDoDia() { let m = marcadorDaRodada(false); return (m && Array.isArray(m.paredao)) ? m.paredao : []; }
+// Garçom do dia: quem deu mais assistências na rodada (empate = todos). Automático.
+function garconsDoDia(jogos) {
+    let cont = {}; (jogos || window.jogosDaRodada || []).forEach(j => { if (!j || j.tipo) return; [...(j.assist_a || []), ...(j.assist_b || [])].forEach(n => { if (n) cont[n] = (cont[n] || 0) + 1; }); });
+    let max = Math.max(0, ...Object.values(cont)); if (!max) return null;
+    return { nomes: Object.keys(cont).filter(n => cont[n] === max).sort((a, b) => a.localeCompare(b)), assist: max };
+}
+// Artilheiro do dia: quem fez mais gols na rodada (empate = todos). Automático.
+function artilheirosDoDia(jogos) {
+    let art = typeof calcularArtilheiros === 'function' ? calcularArtilheiros(jogos || window.jogosDaRodada || []) : {};
+    let max = Math.max(0, ...Object.values(art)); if (!max) return null;
+    return { nomes: Object.keys(art).filter(n => art[n] === max).sort((a, b) => a.localeCompare(b)), gols: max };
+}
+function htmlArtilheiroDia() {
+    let a = artilheirosDoDia(); if (!a) return '';
+    return `<div class="paredao-dia"><span>🥅 Artilheiro do dia: ${a.nomes.map(n => `<strong>${escapeHTML(n)}</strong>`).join(', ')} · ${a.gols} ${a.gols === 1 ? 'gol' : 'gols'}</span></div>`;
+}
+function htmlGarcomDia() {
+    let a = garconsDoDia(); if (!a) return '';
+    return `<div class="paredao-dia"><span>🤝 Garçom do dia: ${a.nomes.map(n => `<strong>${escapeHTML(n)}</strong>`).join(', ')} · ${a.assist} ${a.assist === 1 ? 'assistência' : 'assistências'}</span></div>`;
+}
 function htmlParedaoDia() {
     let temJogo = (window.jogosDaRodada || []).some(j => j && j.tipo !== 'modo' && j.tipo !== 'ajuste'); let lista = paredaoDoDia();
-    if (!temJogo && !lista.length) return '';
+    if (!temJogo && !lista.length) return htmlArtilheiroDia() + htmlGarcomDia();
     let nomes = lista.length ? lista.map(n => `<strong>${escapeHTML(n)}</strong>`).join(', ') : '<span style="color:var(--text-muted);">ninguém ainda</span>';
     let botao = (window.isModoPublico || !currentUser) ? '' : `<button type="button" class="btn-small btn-acao-outline" onclick="abrirParedao()">${lista.length ? 'Alterar' : 'Escolher'}</button>`;
-    return `<div class="paredao-dia"><span>🧤 Paredão do dia: ${nomes}</span>${botao}</div>`;
+    return htmlArtilheiroDia() + htmlGarcomDia() + `<div class="paredao-dia"><span>🧤 Paredão do dia: ${nomes}</span>${botao}</div>`;
 }
 function nomesDaRodada() {
     let nomes = new Set();

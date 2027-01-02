@@ -51,7 +51,7 @@ function partidaNoPeriodo(p, periodo, agora) {
     if (periodo === 'ano') return d.getFullYear() === agora.getFullYear();
     return d.getFullYear() === agora.getFullYear() && d.getMonth() === agora.getMonth();
 }
-function vazioStats(nome) { return { nome, gols: 0, assist: 0, babas: 0, craque: 0, paredao: 0, amarelo: 0, azul: 0, vermelho: 0, hat: 0, porBaba: [] }; }
+function vazioStats(nome) { return { nome, gols: 0, assist: 0, babas: 0, craque: 0, paredao: 0, garcomDia: 0, artDia: 0, amarelo: 0, azul: 0, vermelho: 0, hat: 0, porBaba: [] }; }
 
 // Resumo de cada baba (partida do dia): quem esteve, gols, assistências, cartões e craque.
 function resumirBabas(dados) {
@@ -91,7 +91,12 @@ function resumirBabas(dados) {
         // Craque automático: mais gols + assistências no dia (desempate: mais gols). Empate total = todos.
         let craques = []; let melhor = 0, melhorG = 0;
         x.presentes.forEach(n => { let ga = (x.g[n] || 0) + (x.a[n] || 0), gg = x.g[n] || 0; if (ga > melhor || (ga === melhor && gg > melhorG)) { melhor = ga; melhorG = gg; craques = [n]; } else if (ga === melhor && gg === melhorG && ga > 0) craques.push(n); });
-        x.craques = melhor > 0 ? craques : []; return x;
+        x.craques = melhor > 0 ? craques : [];
+        // Garçom do dia: mais assistências no baba (empate = todos)
+        let maxA = Math.max(0, ...Object.values(x.a)); x.garcons = maxA > 0 ? Object.keys(x.a).filter(n => x.a[n] === maxA) : [];
+        // Artilheiro do dia: mais gols no baba (empate = todos)
+        let maxG = Math.max(0, ...Object.values(x.g)); x.artilheiros = maxG > 0 ? Object.keys(x.g).filter(n => x.g[n] === maxG) : [];
+        return x;
     });
 }
 
@@ -100,9 +105,9 @@ function montarEstatisticas(babas, periodo) {
     babas.filter(b => partidaNoPeriodo(b, periodo, agora)).forEach(b => {
         b.presentes.forEach(n => {
             let s = st[n] = st[n] || vazioStats(n); let gg = b.g[n] || 0, aa = b.a[n] || 0, cc = b.c[n] || { amarelo: 0, azul: 0, vermelho: 0 };
-            let craque = b.craques.includes(n); let paredao = (b.paredao || []).includes(n); if (paredao) s.paredao++;
+            let craque = b.craques.includes(n); let paredao = (b.paredao || []).includes(n); if (paredao) s.paredao++; let garcomDia = (b.garcons || []).includes(n); if (garcomDia) s.garcomDia++; let artDia = (b.artilheiros || []).includes(n); if (artDia) s.artDia++;
             s.babas++; s.gols += gg; s.assist += aa; s.amarelo += cc.amarelo; s.azul += cc.azul; s.vermelho += cc.vermelho; if (craque) s.craque++; if (gg >= 3) s.hat++;
-            s.porBaba.push({ id: b.id, data: b.data, g: gg, a: aa, craque, paredao, c: cc });
+            s.porBaba.push({ id: b.id, data: b.data, g: gg, a: aa, craque, paredao, garcomDia, artDia, c: cc });
         });
     });
     Object.values(st).forEach(s => { s.ga = s.gols + s.assist; s.cartoes = s.amarelo + s.azul + s.vermelho; s.media = s.babas ? s.gols / s.babas : 0; s.porBaba.sort((x, y) => new Date(y.data) - new Date(x.data)); });
@@ -211,7 +216,9 @@ function conquistasDoJogador(s, posicao) {
         conquistaComNivel('⚽', 'Hat-trick', 'Vezes com 3+ gols num baba', s.hat || 0, [1, 3, 5], 'vezes'),
         conquistaComNivel('👑', 'Rei do Baba', 'Vezes craque do baba', s.craque || 0, [1, 5, 10], 'vezes'),
         conquistaComNivel('🎯', 'Artilheiro', 'Gols marcados', s.gols || 0, [10, 25, 50], 'gols'),
+        conquistaComNivel('🥅', 'Artilheiro do Dia', 'Vezes que mais fez gols no baba', s.artDia || 0, [1, 3, 5], 'vezes'),
         conquistaComNivel('🅰️', 'Garçom', 'Assistências', s.assist || 0, [5, 15, 30], 'assist.'),
+        conquistaComNivel('🤝', 'Garçom do Dia', 'Vezes que mais deu assistências no baba', s.garcomDia || 0, [1, 3, 5], 'vezes'),
         conquistaComNivel('🔥', 'Em Chamas', 'Média de gols por baba', media, [1, 1.5, 2], 'de média', dec, (s.babas || 0) < 5 ? `Jogue 5 babas (${s.babas || 0}/5)` : null),
         conquistaComNivel('🏃', 'Fominha', 'Babas jogados', s.babas || 0, [5, 15, 30], 'babas'),
         conquistaComNivel('🕊️', 'Fair Play', 'Babas sem cartão', semCartao, [5, 15, 30], 'babas'),
@@ -415,7 +422,7 @@ function renderizarPerfilJogador() {
     let conq = conquistasDoJogador(s, j.posicao); let qtdConq = conq.filter(c => c[3]).length; let medalhas = [3, 2, 1].map(n => conq.filter(c => c[5] === n).length);
     let big = (v, r, cls) => `<div class="perfil-num ${cls || ''}"><b>${v}</b><span>${r}</span></div>`;
     let ultimos = s.porBaba.slice(0, 8).map(b => {
-        let tags = (b.craque ? '<span class="tag-craque">👑 Craque</span>' : '') + (b.paredao ? '<span class="tag-craque">🧤 Paredão</span>' : '') + (b.c.amarelo ? '🟨'.repeat(b.c.amarelo) : '') + (b.c.azul ? '🟦'.repeat(b.c.azul) : '') + (b.c.vermelho ? '🟥'.repeat(b.c.vermelho) : '');
+        let tags = (b.craque ? '<span class="tag-craque">👑 Craque</span>' : '') + (b.artDia ? '<span class="tag-craque">🥅 Artilheiro</span>' : '') + (b.garcomDia ? '<span class="tag-craque">🤝 Garçom</span>' : '') + (b.paredao ? '<span class="tag-craque">🧤 Paredão</span>' : '') + (b.c.amarelo ? '🟨'.repeat(b.c.amarelo) : '') + (b.c.azul ? '🟦'.repeat(b.c.azul) : '') + (b.c.vermelho ? '🟥'.repeat(b.c.vermelho) : '');
         let d = new Date(b.data); let dt = isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
         return `<tr><td>${dt}</td><td>${b.g || '–'}</td><td>${b.a || '–'}</td><td style="text-align:left;">${tags}</td></tr>`;
     }).join('');

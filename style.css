@@ -652,3 +652,5 @@ button.pag-mes { cursor: pointer; font: inherit; color: inherit; background: #1A
 .conq-medalhas { letter-spacing: 0; text-transform: none; font-size: 12px; margin-left: 6px; }
 
 .cartao-outros { margin: 4px 0 8px; } .cartao-outros summary { cursor: pointer; font-size: 12px; color: var(--text-muted); padding: 4px 0; }
+
+.campeao-destaque { margin-top: 8px; font-size: 13px; color: var(--text-muted); } .campeao-destaque strong { color: var(--gold-l); }
